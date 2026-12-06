@@ -5,10 +5,10 @@ Subject: [PATCH] Flat bedrock condition: no objects per block
 
 
 diff --git a/src/main/java/io/papermc/paper/world/worldgen/OptionallyFlatBedrockCondition.java b/src/main/java/io/papermc/paper/world/worldgen/OptionallyFlatBedrockCondition.java
-index bd4bad0bac1e7bb0040568174eabb71aa185bb19..fd1c295aad4644517d7533551c51e949c2bae812 100755
+index 9c827630c2702d7021861db731a1e9ddbda8d41d..217f4532c06d15e0637a49a32f6c9297da62072b 100755
 --- a/src/main/java/io/papermc/paper/world/worldgen/OptionallyFlatBedrockCondition.java
 +++ b/src/main/java/io/papermc/paper/world/worldgen/OptionallyFlatBedrockCondition.java
-@@ -67,8 +67,7 @@ public record OptionallyFlatBedrockCondition(Identifier randomName, VerticalAnch
+@@ -68,8 +68,7 @@ public record OptionallyFlatBedrockCondition(Identifier randomName, VerticalAnch
                  }
  
                  final double probability = Mth.map(blockY, trueAtAndBelowY, falseAtAndAboveY, 1.0, 0.0);

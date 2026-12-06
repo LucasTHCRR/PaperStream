@@ -6,10 +6,10 @@ Subject: [PATCH] Cheaper aquifers: keep the 12 grid cells unpacked while the
 
 
 diff --git a/net/minecraft/world/level/levelgen/Aquifer.java b/net/minecraft/world/level/levelgen/Aquifer.java
-index 22dfca7c4bc85cfd1adf7e8b0dee8c4d9f841a88..aeb4bc8f06a2eae8de3a8a3ba2e5f367d4f2d900 100755
+index 4a9d3cb8ab76048669f7ad090ba400b79940476b..76179159b30ab98f60f7a51be72d43bad04e2398 100755
 --- a/net/minecraft/world/level/levelgen/Aquifer.java
 +++ b/net/minecraft/world/level/levelgen/Aquifer.java
-@@ -116,6 +116,15 @@ public interface Aquifer {
+@@ -128,6 +128,15 @@ public interface Aquifer {
          private final DensitySampler.Bound exclusion;
          private boolean shouldScheduleFluidUpdate;
          private final MutableDouble paperstream$barrierNoise = new MutableDouble(Double.NaN); // PaperStream
@@ -25,7 +25,7 @@ index 22dfca7c4bc85cfd1adf7e8b0dee8c4d9f841a88..aeb4bc8f06a2eae8de3a8a3ba2e5f367
          private final int skipSamplingAboveY;
          private final int minGridX;
          private final int minGridY;
-@@ -233,60 +242,81 @@ public interface Aquifer {
+@@ -245,60 +254,81 @@ public interface Aquifer {
              int closestIndex3 = 0;
              int closestIndex4 = 0;
  

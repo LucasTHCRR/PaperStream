@@ -5,10 +5,10 @@ Subject: [PATCH] Per world MSPT and entity tick throttle
 
 
 diff --git a/io/papermc/paper/entity/activation/ActivationRange.java b/io/papermc/paper/entity/activation/ActivationRange.java
-index 829f7685904fd741e00403647ae76d32275c34a3..76002854a338a447cae8c6b87345fdbdb666a194 100644
+index b06a03d8bc7f9abf536592eadc34cb59b327951e..526ba70cd8bcdc7b0f2454ce7b590a3a81c14e88 100644
 --- a/io/papermc/paper/entity/activation/ActivationRange.java
 +++ b/io/papermc/paper/entity/activation/ActivationRange.java
-@@ -320,6 +320,11 @@ public final class ActivationRange {
+@@ -319,6 +319,11 @@ public final class ActivationRange {
              }
          }
          // removed the original's dumb tick skipping for active entities
@@ -21,10 +21,10 @@ index 829f7685904fd741e00403647ae76d32275c34a3..76002854a338a447cae8c6b87345fdbd
      }
  
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 7517b872794f3bbe556f3abbeb294f426c8da899..b3a4e7fe90b14beff86a540fd8aebb25ec24b6ae 100755
+index 3f517b8c8aececd3170e5a8a4c33aca746551488..bafaa7ac0dda5060878115ed3454ddb9d0150a19 100755
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1803,8 +1803,10 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1811,8 +1811,10 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              profiler.push(() -> level + " " + level.dimension().identifier());
              profiler.push("tick");
  
@@ -36,7 +36,7 @@ index 7517b872794f3bbe556f3abbeb294f426c8da899..b3a4e7fe90b14beff86a540fd8aebb25
                  CrashReport report = CrashReport.forThrowable(t, "Exception ticking world");
                  level.fillReportDetails(report);
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index ea4cc487002a0edc54cc49bfbecf72be156b6af7..8d74c11c53725bb6514d6e3abe21c5b03f37a729 100755
+index 063dc2cf6c81519168e73d5a9ec35b327ef2d67b..d2e90fb593b29778d4918ff4c2f87ee082094a1e 100755
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -184,6 +184,7 @@ import org.jspecify.annotations.Nullable;
@@ -48,10 +48,10 @@ index ea4cc487002a0edc54cc49bfbecf72be156b6af7..8d74c11c53725bb6514d6e3abe21c5b0
      public static final IntProvider RAIN_DELAY = UniformInt.of(12000, 180000);
      public static final IntProvider RAIN_DURATION = UniformInt.of(12000, 24000);
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index 92ce15b22517bda5033e6377c76abaa6a9d68d03..6274190f12ccd17609147dfb3f9d82442a5a6a35 100755
+index 24be8389694e2b7a76a9eb539bb45d9efc900f4d..fed118a064de05ec963080f2dd82ffff22321234 100755
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -106,6 +106,10 @@ import org.bukkit.event.entity.EntityUnleashEvent;
+@@ -107,6 +107,10 @@ import org.bukkit.event.entity.EntityUnleashEvent;
  // CraftBukkit end
  
  public abstract class Mob extends LivingEntity implements Targeting, EquipmentUser, Leashable {

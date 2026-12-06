@@ -5,10 +5,10 @@ Subject: [PATCH] PaperChunks: stats for chunk tasks at the end of the tick
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkTaskScheduler.java b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkTaskScheduler.java
-index 130fc0ea8326ab406910b5429acd99ea91708db2..0a2ced7c15cf4a3c764e72ec6c72387b4729a748 100644
+index 6c38cd3f36a6fd4d4abcc8dcb5af4a2d718c99d4..8c2ffff2a80654e020bf1f767a25d44fd65a6cf2 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkTaskScheduler.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkTaskScheduler.java
-@@ -340,6 +340,12 @@ public final class ChunkTaskScheduler {
+@@ -344,6 +344,12 @@ public final class ChunkTaskScheduler {
          for (long i = 0; i < left && this.mainThreadExecutor.executeTask(); ++i);
      }
  
@@ -22,10 +22,10 @@ index 130fc0ea8326ab406910b5429acd99ea91708db2..0a2ced7c15cf4a3c764e72ec6c72387b
          this.chunkHolderManager.raisePriority(x, z, priority);
      }
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 9333dcf5cdf4e80af48e68c88947b41d5a347fa6..8bd6d4093c3544fc23278d6a16b63b34cc3d380f 100755
+index c9a9554f452d5979a19a94086eed65123385eeb1..eb236d3bde7f0af628f3bf8347c0365c3d2e508d 100755
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1190,7 +1190,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1197,7 +1197,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              profiler.popPush("moonrise:legacy_chunk_tasks");
              world.getChunkSource().mainThreadProcessor.executeAllRecentInternalTasks();
              profiler.popPush("moonrise:chunk_system_tasks");

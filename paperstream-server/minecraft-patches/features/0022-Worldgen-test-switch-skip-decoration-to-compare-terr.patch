@@ -6,10 +6,10 @@ Subject: [PATCH] Worldgen test switch: skip decoration to compare terrain
 
 
 diff --git a/net/minecraft/world/level/chunk/ChunkGenerator.java b/net/minecraft/world/level/chunk/ChunkGenerator.java
-index 8babfa602cb203c6419f339b9b0579d93d88dcda..7f6f4ce3117784e2d7ab1f6d29fe4d9698a7a1cc 100755
+index d8ef5d7d48e0f0f0d4616fe0aefd323e29c502f4..65b9ba966fd5537b721591674bb41f75c0811c51 100755
 --- a/net/minecraft/world/level/chunk/ChunkGenerator.java
 +++ b/net/minecraft/world/level/chunk/ChunkGenerator.java
-@@ -596,6 +596,9 @@ public abstract class ChunkGenerator {
+@@ -582,6 +582,9 @@ public abstract class ChunkGenerator {
      // Paper end - fix MC-119599
  
      // CraftBukkit start
@@ -19,7 +19,7 @@ index 8babfa602cb203c6419f339b9b0579d93d88dcda..7f6f4ce3117784e2d7ab1f6d29fe4d96
      public void applyBiomeDecoration(final WorldGenLevel level, final ChunkAccess chunk, final StructureManager structureManager) {
          this.applyBiomeDecoration(level, chunk, structureManager, true);
      }
-@@ -603,7 +606,7 @@ public abstract class ChunkGenerator {
+@@ -589,7 +592,7 @@ public abstract class ChunkGenerator {
      public void applyBiomeDecoration(
          final WorldGenLevel level, final ChunkAccess chunk, final StructureManager structureManager, final boolean addVanillaDecorations
      ) {

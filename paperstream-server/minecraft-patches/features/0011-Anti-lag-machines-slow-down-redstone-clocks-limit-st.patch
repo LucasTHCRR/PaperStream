@@ -6,7 +6,7 @@ Subject: [PATCH] Anti lag machines: slow down redstone clocks, limit stacked
 
 
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index c15be666dc90fa9ed35ca95d6d4f39d87a717f1f..dff257716d405188cc1674d13c4b0f03c6d099de 100755
+index 194bfae545cd5ae70271efa3501c1e16c6450de7..865f027f750baf96a80ee3b61558635a597d5d95 100755
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -186,6 +186,7 @@ import org.slf4j.Logger;
@@ -17,7 +17,7 @@ index c15be666dc90fa9ed35ca95d6d4f39d87a717f1f..dff257716d405188cc1674d13c4b0f03
      public static final BlockPos END_SPAWN_POINT = new BlockPos(100, 50, 0);
      public static final IntProvider RAIN_DELAY = UniformInt.of(12000, 180000);
      public static final IntProvider RAIN_DURATION = UniformInt.of(12000, 24000);
-@@ -1374,6 +1375,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1375,6 +1376,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      private void tickBlock(final BlockPos pos, final Block type) {
          BlockState state = this.getBlockState(pos);
          if (state.is(type)) {
@@ -29,7 +29,7 @@ index c15be666dc90fa9ed35ca95d6d4f39d87a717f1f..dff257716d405188cc1674d13c4b0f03
              state.tick(this, pos, this.random);
          }
          // Paper start - rewrite chunk system
-@@ -1658,6 +1664,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1659,6 +1665,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              }
              // Paper end - capture all item additions to the world
              // SPIGOT-6415: Don't call spawn event when reason is null. For example when an entity teleports to a new world.
@@ -37,7 +37,7 @@ index c15be666dc90fa9ed35ca95d6d4f39d87a717f1f..dff257716d405188cc1674d13c4b0f03
              if (spawnReason != null && !org.bukkit.craftbukkit.event.CraftEventFactory.doEntityAddEventCalling(this, entity, spawnReason)) {
                  return false;
              }
-@@ -2082,6 +2089,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2078,6 +2085,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
      private boolean doBlockEvent(final BlockEventData eventData) {
          BlockState state = this.getBlockState(eventData.pos());

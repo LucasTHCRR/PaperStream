@@ -6,20 +6,31 @@ Subject: [PATCH] Tuned defaults: merge radius, optimized explosions, Alternate
 
 
 diff --git a/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java b/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
-index f5005cc53cf0b9f85006e403302d3610ee1cadc8..b1b34e19ff2c38b5af0a896179d303e510f50bbe 100755
+index 00aeac31a19ccba02d5f606907f18a5b8a449192..e08d5a130e3853e1de2ca8302773bb71dce91855 100755
 --- a/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
 +++ b/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
-@@ -415,7 +415,7 @@ public class WorldConfiguration extends ConfigurationPart {
-     public class Environment extends ConfigurationPart {
-         public boolean disableThunder = false;
+@@ -401,8 +401,8 @@ public class WorldConfiguration extends ConfigurationPart {
+             public MergeRadius mergeRadius;
+ 
+             public class MergeRadius extends ConfigurationPart {
+-                public double item = 0.5;
+-                public double experience = -1.0;
++                public double item = 2.5; // PaperStream - larger default merge radius
++                public double experience = 3.0; // PaperStream - larger default merge radius
+             }
+         }
+ 
+@@ -625,7 +625,7 @@ public class WorldConfiguration extends ConfigurationPart {
+         @Comment("The 1-in-N chance per tick of a thunderstorm starting. Higher means less frequent.")
+         public int thunderChance = 100000;
          public boolean disableIceAndSnow = false;
 -        public boolean optimizeExplosions = false;
 +        public boolean optimizeExplosions = true; // PaperStream - on by default
          public boolean disableExplosionKnockback = false;
          public boolean generateFlatBedrock = false;
          @Comment("Fixes MC-119599. Vanilla places snow on a chunk while generating that chunk's features, so tree parts that neighbouring chunks generate into it afterwards are left without snow, causing snowless patches of leaves with straight edges at chunk borders. Vanilla also only places snow on the top block of each column, so lower leaf layers and the ground under leaves never get snow. When enabled, snow is placed again as neighbouring chunks generate their features, including on lower leaf layers and the ground under leaves. This changes world generation and only affects newly generated chunks.")
-@@ -586,7 +586,7 @@ public class WorldConfiguration extends ConfigurationPart {
-     public class Misc extends ConfigurationPart {
+@@ -839,7 +839,7 @@ public class WorldConfiguration extends ConfigurationPart {
+ 
          public boolean updatePathfindingOnBlockUpdate = true;
          public boolean showSignClickCommandFailureMsgsToPlayer = false;
 -        public RedstoneImplementation redstoneImplementation = RedstoneImplementation.VANILLA;
@@ -27,23 +38,3 @@ index f5005cc53cf0b9f85006e403302d3610ee1cadc8..b1b34e19ff2c38b5af0a896179d303e5
          public AlternateCurrentUpdateOrder alternateCurrentUpdateOrder = AlternateCurrentUpdateOrder.HORIZONTAL_FIRST_OUTWARD;
          public boolean disableEndCredits = false;
          public DoubleOr.Default maxLeashDistance = DoubleOr.Default.USE_DEFAULT;
-diff --git a/src/main/java/org/spigotmc/SpigotWorldConfig.java b/src/main/java/org/spigotmc/SpigotWorldConfig.java
-index 7ccb1f3f4a91aeb1295594a4645a74a9e9e697dc..07da28fea4102c2263404cdd5f77074c603b093e 100755
---- a/src/main/java/org/spigotmc/SpigotWorldConfig.java
-+++ b/src/main/java/org/spigotmc/SpigotWorldConfig.java
-@@ -148,13 +148,13 @@ public class SpigotWorldConfig {
- 
-     public double itemMerge;
-     private void itemMerge() {
--        this.itemMerge = this.getDouble("merge-radius.item", 0.5);
-+        this.itemMerge = this.getDouble("merge-radius.item", 2.5); // PaperStream - larger default merge radius
-         this.log("Item Merge Radius: " + this.itemMerge);
-     }
- 
-     public double expMerge;
-     private void expMerge() {
--        this.expMerge = this.getDouble("merge-radius.exp", -1);
-+        this.expMerge = this.getDouble("merge-radius.exp", 3.0); // PaperStream - larger default merge radius
-         this.log("Experience Merge Radius: " + this.expMerge);
-     }
- 

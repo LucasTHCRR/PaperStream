@@ -6,10 +6,10 @@ Subject: [PATCH] AI throttle: villagers run behaviors and fighting mobs
 
 
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index 6274190f12ccd17609147dfb3f9d82442a5a6a35..71b1a8d86b31fcb42cbfe3dbad15328d7c231368 100755
+index fed118a064de05ec963080f2dd82ffff22321234..34ac92a95fa6aacde270e16370b487d1871ec395 100755
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -109,6 +109,8 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -110,6 +110,8 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
      // PaperStream start - entity tick throttle
      public int psThrottleInterval = 1;
      public int psThrottleRecheckTick;
@@ -19,10 +19,10 @@ index 6274190f12ccd17609147dfb3f9d82442a5a6a35..71b1a8d86b31fcb42cbfe3dbad15328d
      private static final EntityDataAccessor<Byte> DATA_MOB_FLAGS_ID = SynchedEntityData.defineId(Mob.class, EntityDataSerializers.BYTE);
      private static final int MOB_FLAG_NO_AI = 1;
 diff --git a/net/minecraft/world/entity/ai/Brain.java b/net/minecraft/world/entity/ai/Brain.java
-index 2b22bbfac4e324969e7cff368c690ee915d33a66..4cbbef5225384b86b7a4ac7e5ebd72cce026d9ad 100755
+index 79b92f81f97c99e30109cf67299b255b028f1e21..3076c2df0aa7ec4dc984fc96f8a7a7b3b87af110 100755
 --- a/net/minecraft/world/entity/ai/Brain.java
 +++ b/net/minecraft/world/entity/ai/Brain.java
-@@ -389,6 +389,13 @@ public class Brain<E extends LivingEntity> {
+@@ -392,6 +392,13 @@ public class Brain<E extends LivingEntity> {
          this.tickEachRunningBehavior(level, body);
      }
  
@@ -37,10 +37,10 @@ index 2b22bbfac4e324969e7cff368c690ee915d33a66..4cbbef5225384b86b7a4ac7e5ebd72cc
          for (Sensor<? super E> sensor : this.sensors.values()) {
              sensor.tick(level, body);
 diff --git a/net/minecraft/world/entity/ai/goal/MeleeAttackGoal.java b/net/minecraft/world/entity/ai/goal/MeleeAttackGoal.java
-index 4ac8b0f115e80b5dfe7ee315c1ec3aafdab9e79b..989c7e5841141c6e939a804ed9f7db421ce6d8ef 100755
+index fcf5f6aaab78f9dbefe9fe55aaeeb8d684aaf661..380de6151f0efd4139b517d154bbe9e8a337ac10 100755
 --- a/net/minecraft/world/entity/ai/goal/MeleeAttackGoal.java
 +++ b/net/minecraft/world/entity/ai/goal/MeleeAttackGoal.java
-@@ -117,6 +117,7 @@ public class MeleeAttackGoal extends Goal {
+@@ -122,6 +122,7 @@ public class MeleeAttackGoal extends Goal {
                  }
  
                  this.ticksUntilNextPathRecalculation = this.adjustedTickDelay(this.ticksUntilNextPathRecalculation);
@@ -49,10 +49,10 @@ index 4ac8b0f115e80b5dfe7ee315c1ec3aafdab9e79b..989c7e5841141c6e939a804ed9f7db42
  
              this.ticksUntilNextAttack = Math.max(this.ticksUntilNextAttack - 1, 0);
 diff --git a/net/minecraft/world/entity/npc/villager/Villager.java b/net/minecraft/world/entity/npc/villager/Villager.java
-index 015a551196f0b31655c210d0725e2a2de67e2d54..a5fbe75378f4e3337956eb0a8ff6bc81f1b58b12 100755
+index 46440d43930602b64aa527e0e70c55091fd93899..fee4ce9e96d0563957a78e279d7ca87b5397d778 100755
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
-@@ -262,7 +262,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -261,7 +261,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
          // Paper end - EAR 2
          ProfilerFiller profiler = Profiler.get();
          profiler.push("villagerBrain");

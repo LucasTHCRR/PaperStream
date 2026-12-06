@@ -6,7 +6,7 @@ Subject: [PATCH] Lag protection, pathfinding budget, explosion limit, idle
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-index 6c5f69f2a693e97665f3d8b477f8ca7ffebb7d15..a7c00b11c4cbf504452d41e67c786ca604df9902 100644
+index 506a6ed9126e22fd1fa3753cb1d8b808dec8abef..170330662c59d3266a031b00081a299daf414c9f 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 @@ -631,6 +631,7 @@ public final class RegionizedPlayerChunkLoader {
@@ -18,10 +18,10 @@ index 6c5f69f2a693e97665f3d8b477f8ca7ffebb7d15..a7c00b11c4cbf504452d41e67c786ca6
  
              return configLimit;
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index b3a4e7fe90b14beff86a540fd8aebb25ec24b6ae..f4545cbbd04100b45606beb16a83b5ffae72120b 100755
+index bafaa7ac0dda5060878115ed3454ddb9d0150a19..909a4d3a960e002a53c1d2c531122fc21daf3e3b 100755
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1795,7 +1795,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1803,7 +1803,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          this.updateEffectiveRespawnData();
  
          this.isIteratingOverLevels = true; // Paper - Throw exception on world create while being ticked
@@ -32,10 +32,10 @@ index b3a4e7fe90b14beff86a540fd8aebb25ec24b6ae..f4545cbbd04100b45606beb16a83b5ff
              level.hasEntityMoveEvent = io.papermc.paper.event.entity.EntityMoveEvent.getHandlerList().getRegisteredListeners().length > 0; // Paper - Add EntityMoveEvent
              level.updateLagCompensationTick(); // Paper - lag compensation
 diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
-index ef53d4d17222a882dd3d33575096c864a0a00a06..a70778a5a6d63b41e49daa9abd45bf769f471809 100755
+index 1c9cf98a70f52489d917745a910b13ea807dc363..e212531ad27765b0e0d7d3b0eb507994f9f9ce99 100755
 --- a/net/minecraft/server/level/ServerChunkCache.java
 +++ b/net/minecraft/server/level/ServerChunkCache.java
-@@ -624,7 +624,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+@@ -623,7 +623,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
              this.level.tickThunder(chunk);
          }
  
@@ -45,7 +45,7 @@ index ef53d4d17222a882dd3d33575096c864a0a00a06..a70778a5a6d63b41e49daa9abd45bf76
                  NaturalSpawner.spawnForChunk(this.level, chunk, spawnCookie, spawningCategories);
              }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 8d74c11c53725bb6514d6e3abe21c5b03f37a729..c15be666dc90fa9ed35ca95d6d4f39d87a717f1f 100755
+index d2e90fb593b29778d4918ff4c2f87ee082094a1e..194bfae545cd5ae70271efa3501c1e16c6450de7 100755
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -185,6 +185,7 @@ import org.slf4j.Logger;
@@ -56,16 +56,16 @@ index 8d74c11c53725bb6514d6e3abe21c5b03f37a729..c15be666dc90fa9ed35ca95d6d4f39d8
      public static final BlockPos END_SPAWN_POINT = new BlockPos(100, 50, 0);
      public static final IntProvider RAIN_DELAY = UniformInt.of(12000, 180000);
      public static final IntProvider RAIN_DURATION = UniformInt.of(12000, 24000);
-@@ -1968,6 +1969,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1969,6 +1970,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
          final WeightedList<ExplosionParticleInfo> blockParticles,
-         final Holder<SoundEvent> explosionSound
+         final @Nullable Holder<SoundEvent> explosionSound
      ) {
 +        if (!this.psLimits.tryExplode(x, z)) return; // PaperStream - explosion limit per chunk
          // CraftBukkit start
          this.explode0(source, damageSource, damageCalculator, x, y, z, r, fire, interactionType, smallExplosionParticles, largeExplosionParticles, blockParticles, explosionSound);
      }
 diff --git a/net/minecraft/world/entity/ai/navigation/PathNavigation.java b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
-index f042ddf76f3a39c389e099f09dd5cb07483d2046..d07372d85b37d12bf891cace20eae19d3a9433d0 100755
+index 5b9ca7c47f4a9fce4c8ef920a43cf411d2f94959..7c6f13beca5a6b6e31e3b98606491938c1aea87d 100755
 --- a/net/minecraft/world/entity/ai/navigation/PathNavigation.java
 +++ b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
 @@ -171,6 +171,12 @@ public abstract class PathNavigation {

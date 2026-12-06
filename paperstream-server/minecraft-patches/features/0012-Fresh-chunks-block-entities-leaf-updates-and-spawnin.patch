@@ -7,10 +7,10 @@ Subject: [PATCH] Fresh chunks: block entities, leaf updates and spawning wait
 
 
 diff --git a/io/papermc/paper/entity/activation/ActivationRange.java b/io/papermc/paper/entity/activation/ActivationRange.java
-index 2003f1aca9177ff0a0ea8ce76ee45509f35bf326..f41437f61c6bbe278620f3b8af1fd0d04874254b 100644
+index bb332bcad9bbe84aaa6b7b61c96d6b8805f5850d..1645a51179408a2a500e7be060930c2c95649c6e 100644
 --- a/io/papermc/paper/entity/activation/ActivationRange.java
 +++ b/io/papermc/paper/entity/activation/ActivationRange.java
-@@ -302,7 +302,7 @@ public final class ActivationRange {
+@@ -301,7 +301,7 @@ public final class ActivationRange {
          }
          // special case always immunities
          // immunize brand-new entities, dead entities, and portal scenarios
@@ -20,10 +20,10 @@ index 2003f1aca9177ff0a0ea8ce76ee45509f35bf326..f41437f61c6bbe278620f3b8af1fd0d0
          }
          // immunize leashed entities
 diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
-index a70778a5a6d63b41e49daa9abd45bf769f471809..2e6128a7b0bcbf250810eb50a7526c730f2f2179 100755
+index e212531ad27765b0e0d7d3b0eb507994f9f9ce99..704c28c3376581f26b1623b4ef7d01860ea97bc9 100755
 --- a/net/minecraft/server/level/ServerChunkCache.java
 +++ b/net/minecraft/server/level/ServerChunkCache.java
-@@ -624,7 +624,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+@@ -623,7 +623,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
              this.level.tickThunder(chunk);
          }
  
@@ -33,10 +33,10 @@ index a70778a5a6d63b41e49daa9abd45bf769f471809..2e6128a7b0bcbf250810eb50a7526c73
                  NaturalSpawner.spawnForChunk(this.level, chunk, spawnCookie, spawningCategories);
              }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index dff257716d405188cc1674d13c4b0f03c6d099de..61ab242ce2e929c6dd8ecbf20d507b53283fb124 100755
+index 865f027f750baf96a80ee3b61558635a597d5d95..8e13cb58a16417fd9d40ba1e5934744497e44842 100755
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -1378,6 +1378,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1379,6 +1379,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              // PaperStream start - redstone clock guard
              if (!this.psRedstone.allowTick(pos, type)) {
                  this.scheduleTick(pos, type, this.psRedstone.postponeDelay());
@@ -47,10 +47,10 @@ index dff257716d405188cc1674d13c4b0f03c6d099de..61ab242ce2e929c6dd8ecbf20d507b53
              // PaperStream end - redstone clock guard
              state.tick(this, pos, this.random);
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index bea975af0b8be42883bac92d0366cf93ebadc0fc..704fa150b41853173b37b4cb5903e5a61e0abdd3 100755
+index 6cd67e16b48d7cbe40091a0f27bf43d8c2d69c2a..8cc0459fe377de9a44a6bb533be2e5a6a1187f98 100755
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -379,6 +379,7 @@ public abstract class Entity
+@@ -374,6 +374,7 @@ public abstract class Entity
      protected int numCollisions = 0; // Paper - Cap entity collisions
      public boolean fromNetherPortal; // Paper - Add option to nerf pigmen from nether portals
      public boolean spawnedViaMobSpawner; // Paper - Yes this name is similar to above, upstream took the better one
@@ -58,7 +58,7 @@ index bea975af0b8be42883bac92d0366cf93ebadc0fc..704fa150b41853173b37b4cb5903e5a6
      // Paper start
      public @Nullable Vec3 origin;
      public @Nullable UUID originWorld;
-@@ -2945,6 +2946,7 @@ public abstract class Entity
+@@ -2950,6 +2951,7 @@ public abstract class Entity
              }
  
              spawnedViaMobSpawner = input.getBooleanOr("Paper.FromMobSpawner", false); // Restore entity's from mob spawner status
@@ -67,10 +67,10 @@ index bea975af0b8be42883bac92d0366cf93ebadc0fc..704fa150b41853173b37b4cb5903e5a6
              input.getString("Paper.SpawnReason").ifPresent(spawnReasonName -> {
                  try {
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 76dae652c910e36c860791a8285bd9fee466d5b9..21c9a1a0b4d9564d3922d6f381f8b31c666d2aa4 100755
+index e78a5ff643ca4b6cec124444798f97babd3c23df..d4ebb2a8775cd7d9ca2142c2d4044c87171da3a1 100755
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -631,9 +631,16 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -617,9 +617,16 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
          }
      }
  
@@ -87,7 +87,7 @@ index 76dae652c910e36c860791a8285bd9fee466d5b9..21c9a1a0b4d9564d3922d6f381f8b31c
          // Paper start
          this.loadedTicketLevel = true;
          // Paper end
-@@ -944,7 +951,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -930,7 +937,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
          public void tick() {
              if (!this.blockEntity.isRemoved() && this.blockEntity.hasLevel()) {
                  BlockPos pos = this.blockEntity.getBlockPos();

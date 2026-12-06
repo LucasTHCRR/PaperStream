@@ -113,7 +113,7 @@ public final class ProxyLink {
      */
     public static boolean configuredByHand() {
         return stored == null && (GlobalConfiguration.get().proxies.velocity.enabled
-            || org.spigotmc.SpigotConfig.bungee);
+            || GlobalConfiguration.get().proxies.bungeeCord.enabled);
     }
 
     public static boolean isPaired() {

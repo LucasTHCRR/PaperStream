@@ -5,10 +5,10 @@ Subject: [PATCH] Proxy link: let PaperProxy move players before stopping
 
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index f4545cbbd04100b45606beb16a83b5ffae72120b..9333dcf5cdf4e80af48e68c88947b41d5a347fa6 100755
+index 909a4d3a960e002a53c1d2c531122fc21daf3e3b..c9a9554f452d5979a19a94086eed65123385eeb1 100755
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1003,6 +1003,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1010,6 +1010,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              this.cancelRecordingMetrics();
          }
  

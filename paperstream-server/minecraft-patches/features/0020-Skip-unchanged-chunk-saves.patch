@@ -33,10 +33,10 @@ index 7463cf5bf871033a0e5f6d54dd0d427c474d7cd4..d9b23803a383fe0257e5399417f4d1b0
              } catch (final Throwable thr2) {
                  LOGGER.error("Failed to parse chunk data for task: " + this.toString() + ", chunk data will be lost", thr2);
 diff --git a/net/minecraft/world/level/chunk/ChunkAccess.java b/net/minecraft/world/level/chunk/ChunkAccess.java
-index 39ea7198f3bbe4525e686504887e0074de80854d..4be04257ed38dbc87209dfdb6eae6443f4564a53 100755
+index 0277e9ed132fd4b2b83e9154366ddd61416ba8a9..699a87587d70409a349820ced6dde680527b7ab6 100755
 --- a/net/minecraft/world/level/chunk/ChunkAccess.java
 +++ b/net/minecraft/world/level/chunk/ChunkAccess.java
-@@ -454,6 +454,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -461,6 +461,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
  
      public void incrementInhabitedTime() {
          this.inhabitedTime++;

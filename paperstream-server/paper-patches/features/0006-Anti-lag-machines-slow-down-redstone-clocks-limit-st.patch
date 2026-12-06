@@ -6,10 +6,10 @@ Subject: [PATCH] Anti lag machines: slow down redstone clocks, limit stacked
 
 
 diff --git a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
-index 286b11640f739eecf29adac7b9e98fa7b783f424..398c27736f4a6e447d31b943796a7a2bd2279139 100755
+index 6fc040a05951132c4f0ab99ea4d9d731352879ff..66bf779f4b12d0cdf68737949c5f20e257a97eff 100755
 --- a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
 +++ b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
-@@ -577,6 +577,15 @@ public class CraftEventFactory {
+@@ -578,6 +578,15 @@ public class CraftEventFactory {
          org.bukkit.block.BlockFace blockFace = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(clickedFace);
  
          EntityPlaceEvent event = new EntityPlaceEvent(entity.getBukkitEntity(), cplayer, clickedBlock, blockFace, CraftEquipmentSlot.getHand(hand));

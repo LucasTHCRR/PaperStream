@@ -5,10 +5,10 @@ Subject: [PATCH] Villager throttle off near players and in iron farms
 
 
 diff --git a/net/minecraft/world/entity/npc/villager/Villager.java b/net/minecraft/world/entity/npc/villager/Villager.java
-index a807295658c119ac98f046c66edb50e143a90160..015a551196f0b31655c210d0725e2a2de67e2d54 100755
+index 300054b7654d64a9003578538364796a9175b3f8..46440d43930602b64aa527e0e70c55091fd93899 100755
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
-@@ -100,6 +100,8 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -99,6 +99,8 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
      // PaperStream start - villager brain throttle
      public long psLastBlockPos = Long.MIN_VALUE;
      public int psStillTicks;

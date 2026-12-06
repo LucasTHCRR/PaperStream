@@ -5,7 +5,7 @@ Subject: [PATCH] Chunk send budget and villager brain throttle
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-index a7c00b11c4cbf504452d41e67c786ca604df9902..d045a14c59dbd1a6b03a1e6992a3ec977edaa1ab 100644
+index 170330662c59d3266a031b00081a299daf414c9f..a9ee98f3ec1537507cab5ecf95fabc1b2d9edd4e 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 @@ -850,6 +850,12 @@ public final class RegionizedPlayerChunkLoader {
@@ -32,10 +32,10 @@ index a7c00b11c4cbf504452d41e67c786ca604df9902..d045a14c59dbd1a6b03a1e6992a3ec97
                  if (this.removed) {
                      // sendChunk may invoke plugin logic
 diff --git a/net/minecraft/world/entity/npc/villager/Villager.java b/net/minecraft/world/entity/npc/villager/Villager.java
-index e6f3961f1573dffef51b8ee724a52800c8a6004b..a807295658c119ac98f046c66edb50e143a90160 100755
+index dece38c0cf6bce3bdcb19b7172226328fae995a7..300054b7654d64a9003578538364796a9175b3f8 100755
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
-@@ -97,6 +97,10 @@ import org.jspecify.annotations.Nullable;
+@@ -96,6 +96,10 @@ import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
  public class Villager extends AbstractVillager implements VillagerDataHolder, ReputationEventHandler {
@@ -46,7 +46,7 @@ index e6f3961f1573dffef51b8ee724a52800c8a6004b..a807295658c119ac98f046c66edb50e1
      private static final Logger LOGGER = LogUtils.getLogger();
      private static final EntityDataAccessor<VillagerData> DATA_VILLAGER_DATA = SynchedEntityData.defineId(Villager.class, EntityDataSerializers.VILLAGER_DATA);
      private static final EntityDataAccessor<Boolean> DATA_VILLAGER_DATA_FINALIZED = SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
-@@ -256,7 +260,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -255,7 +259,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
          // Paper end - EAR 2
          ProfilerFiller profiler = Profiler.get();
          profiler.push("villagerBrain");

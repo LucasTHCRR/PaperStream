@@ -6,10 +6,10 @@ Subject: [PATCH] Sleeping hoppers: skip hoppers with nothing to move until
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 704fa150b41853173b37b4cb5903e5a61e0abdd3..f0c329fa6e327ce889b27bad7d54ebda07c0adf9 100755
+index 8cc0459fe377de9a44a6bb533be2e5a6a1187f98..dacf85dd531046db8b2ad9d101704039e59fd59a 100755
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -5194,6 +5194,9 @@ public abstract class Entity
+@@ -5225,6 +5225,9 @@ public abstract class Entity
              if (fx != this.blockPosition.getX() || fy != this.blockPosition.getY() || fz != this.blockPosition.getZ()) {
                  this.blockPosition = new BlockPos(fx, fy, fz);
                  this.inBlockState = null;
@@ -20,10 +20,10 @@ index 704fa150b41853173b37b4cb5903e5a61e0abdd3..f0c329fa6e327ce889b27bad7d54ebda
                      this.chunkPosition = ChunkPos.containing(this.blockPosition);
                  }
 diff --git a/net/minecraft/world/entity/vehicle/boat/AbstractChestBoat.java b/net/minecraft/world/entity/vehicle/boat/AbstractChestBoat.java
-index 58b99596b16e1dd8b0c9bcde5d465c6df52cc28b..1749d107946c4a6fb50033a64a113a5f8c6cf044 100755
+index 6120f8360cf50b559d7013bac962e3eecad86c82..bef0689c8897609bb77d9d00890e2ac080e41538 100755
 --- a/net/minecraft/world/entity/vehicle/boat/AbstractChestBoat.java
 +++ b/net/minecraft/world/entity/vehicle/boat/AbstractChestBoat.java
-@@ -142,6 +142,7 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
+@@ -138,6 +138,7 @@ public abstract class AbstractChestBoat extends AbstractBoat implements HasCusto
  
      @Override
      public void setChanged() {
@@ -32,10 +32,10 @@ index 58b99596b16e1dd8b0c9bcde5d465c6df52cc28b..1749d107946c4a6fb50033a64a113a5f
  
      @Override
 diff --git a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
-index d3651110e15e8e1ad530df4bb4c05dbc73a79a63..2d44e3d82a8e74a9f815b5386766973279bddcc6 100755
+index fa4c97c35413def7650e6e0a85eedbf73b541868..952499bb9e6b9e56d555341e698d758a885e106b 100755
 --- a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
 +++ b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
-@@ -66,6 +66,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
+@@ -65,6 +65,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
  
      @Override
      public void setChanged() {
@@ -56,10 +56,10 @@ index c2d18458ce81c2d1523b3cf932e3c133c75b6f3f..776fc1e7dd4135abee2f90d5b0ef728d
      }
  
 diff --git a/net/minecraft/world/level/block/entity/BlockEntity.java b/net/minecraft/world/level/block/entity/BlockEntity.java
-index 37f5c96a0b00f56b06b04d4fa8f5562ee6055865..5f1304b8a989283b93154c5337d0ab027fadae14 100755
+index fd8227022d6dd8438ea6764bf1f5646e16394af7..df94471253248c744ac07e208289efe84494453e 100755
 --- a/net/minecraft/world/level/block/entity/BlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BlockEntity.java
-@@ -218,6 +218,7 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
+@@ -219,6 +219,7 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
  
      protected static void setChanged(final Level level, final BlockPos worldPosition, final BlockState blockState) {
          level.blockEntityChanged(worldPosition);
@@ -68,7 +68,7 @@ index 37f5c96a0b00f56b06b04d4fa8f5562ee6055865..5f1304b8a989283b93154c5337d0ab02
              level.updateNeighbourForOutputSignal(worldPosition, blockState.getBlock());
          }
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 803e36f33c706d8484739cb21af25b9289dc8808..90d96bec678e4cf564d19521bdd31157c3ca72ba 100755
+index c094f53b72811eb20873944a5cedeb1ab24337ee..e27b72fa414499005e98fd54c7a95d9c0f1451be 100755
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -36,6 +36,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
@@ -108,6 +108,6 @@ index 803e36f33c706d8484739cb21af25b9289dc8808..90d96bec678e4cf564d19521bdd31157
 +            if (!result) {
 +                net.paperstream.world.HopperSleep.sleep(entity, entity.tickedGameTime); // PaperStream
 +            }
-             if (!result && entity.level.spigotConfig.hopperCheck > 1) {
-                 entity.setCooldown(entity.level.spigotConfig.hopperCheck);
+             if (!result && entity.level.paperConfig().tickRates.hopperCheck > 1) {
+                 entity.setCooldown(entity.level.paperConfig().tickRates.hopperCheck);
              }

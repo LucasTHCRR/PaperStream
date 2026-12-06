@@ -5,10 +5,10 @@ Subject: [PATCH] Report each unsafe worldgen read feature only once
 
 
 diff --git a/net/minecraft/server/level/WorldGenRegion.java b/net/minecraft/server/level/WorldGenRegion.java
-index 6f3b53b40df0263656dc195c82265de8374155d2..20c5ec6e8c6b297dab499aeb9294797e672b3cb2 100755
+index 3f1184201297688f56cf6435425688520ad6b2a7..7f271a70f333923f2694b6adf0913d3e5949443c 100755
 --- a/net/minecraft/server/level/WorldGenRegion.java
 +++ b/net/minecraft/server/level/WorldGenRegion.java
-@@ -321,6 +321,8 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -310,6 +310,8 @@ public class WorldGenRegion implements WorldGenLevel {
          return null;
      }
  
@@ -17,15 +17,15 @@ index 6f3b53b40df0263656dc195c82265de8374155d2..20c5ec6e8c6b297dab499aeb9294797e
      private void warnIfReadOutsideWriteZone(final int chunkX, final int chunkZ) {
          if (this.centerChunkX != chunkX || this.centerChunkZ != chunkZ) {
              if (!this.isWithinWriteZone(chunkX, chunkZ)) {
-@@ -340,7 +342,12 @@ public class WorldGenRegion implements WorldGenLevel {
+@@ -329,7 +331,12 @@ public class WorldGenRegion implements WorldGenLevel {
                      + "), step: "
                      + this.generatingStep.targetStatus().getName()
                      + (this.currentlyGenerating == null ? "" : ", currently generating: " + this.currentlyGenerating.get());
--                Util.logAndPauseIfInIde(warning);
+-                DevUtil.logAndPauseIfInIde(warning);
 +                // PaperStream start - vanilla features like sculk_patch_deep_dark trigger this hundreds of times, report each feature once
 +                final String psKey = this.generatingStep.targetStatus().getName() + "/" + (this.currentlyGenerating == null ? "" : this.currentlyGenerating.get());
 +                if (PS_WARNED_UNSAFE_READS.add(psKey)) {
-+                    Util.logAndPauseIfInIde(warning + " (further warnings for this feature are suppressed, this is a vanilla worldgen quirk)");
++                    DevUtil.logAndPauseIfInIde(warning + " (further warnings for this feature are suppressed, this is a vanilla worldgen quirk)");
 +                }
 +                // PaperStream end
              }
