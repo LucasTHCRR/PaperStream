@@ -6,35 +6,38 @@ Subject: [PATCH] Tuned defaults: merge radius, optimized explosions, Alternate
 
 
 diff --git a/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java b/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
-index 00aeac31a19ccba02d5f606907f18a5b8a449192..e08d5a130e3853e1de2ca8302773bb71dce91855 100755
+index 2bbf17f0bb5d2dfc3fe524c0d477b44e8753ebb2..ee108cdc5e3a01ab1aceeea32773e157968826ea 100755
 --- a/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
 +++ b/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
-@@ -401,8 +401,8 @@ public class WorldConfiguration extends ConfigurationPart {
-             public MergeRadius mergeRadius;
+@@ -584,11 +584,11 @@ public class WorldConfiguration extends ConfigurationPart {
  
              public class MergeRadius extends ConfigurationPart {
+                 @Comment("The range, in blocks, that items combine within.")
 -                public double item = 0.5;
--                public double experience = -1.0;
 +                public double item = 2.5; // PaperStream - larger default merge radius
+                 @Comment("""
+                     The range, in blocks, that experience orbs combine at when they spawn. This behavior is not present in Vanilla
+                     and doesn't impact the usual merge range once spawned. Set to 0 or less to disable.""")
+-                public double experience = -1.0;
 +                public double experience = 3.0; // PaperStream - larger default merge radius
              }
          }
  
-@@ -625,7 +625,7 @@ public class WorldConfiguration extends ConfigurationPart {
-         @Comment("The 1-in-N chance per tick of a thunderstorm starting. Higher means less frequent.")
-         public int thunderChance = 100000;
-         public boolean disableIceAndSnow = false;
+@@ -900,7 +900,7 @@ public class WorldConfiguration extends ConfigurationPart {
+         @Comment("""
+             Instructs the server to cache entity lookups during an explosion, rather than recalculating throughout the
+             process. This speeds up explosions significantly.""")
 -        public boolean optimizeExplosions = false;
 +        public boolean optimizeExplosions = true; // PaperStream - on by default
+         @Comment("Instructs the server to completely block any knockback that occurs as a result of an explosion.")
          public boolean disableExplosionKnockback = false;
-         public boolean generateFlatBedrock = false;
-         @Comment("Fixes MC-119599. Vanilla places snow on a chunk while generating that chunk's features, so tree parts that neighbouring chunks generate into it afterwards are left without snow, causing snowless patches of leaves with straight edges at chunk borders. Vanilla also only places snow on the top block of each column, so lower leaf layers and the ground under leaves never get snow. When enabled, snow is placed again as neighbouring chunks generate their features, including on lower leaf layers and the ground under leaves. This changes world generation and only affects newly generated chunks.")
-@@ -839,7 +839,7 @@ public class WorldConfiguration extends ConfigurationPart {
- 
-         public boolean updatePathfindingOnBlockUpdate = true;
-         public boolean showSignClickCommandFailureMsgsToPlayer = false;
+         @Comment("Instructs the server to generate bedrock as a single flat layer.")
+@@ -1271,7 +1271,7 @@ public class WorldConfiguration extends ConfigurationPart {
+             - ALTERNATE_CURRENT: The Alternate Current redstone implementation by Space Walker.
+             Both the Eigencraft and Alternate Current implementations change the behavior of redstone dust.
+             For Alternate Current, see https://github.com/SpaceWalkerRS/alternate-current/blob/main/README.md.""")
 -        public RedstoneImplementation redstoneImplementation = RedstoneImplementation.VANILLA;
 +        public RedstoneImplementation redstoneImplementation = RedstoneImplementation.ALTERNATE_CURRENT; // PaperStream - Alternate Current by default
-         public AlternateCurrentUpdateOrder alternateCurrentUpdateOrder = AlternateCurrentUpdateOrder.HORIZONTAL_FIRST_OUTWARD;
-         public boolean disableEndCredits = false;
-         public DoubleOr.Default maxLeashDistance = DoubleOr.Default.USE_DEFAULT;
+         @Comment("""
+             Controls the order in which Alternate Current updates wires and neighboring blocks. Only has an effect when
+             using the "ALTERNATE_CURRENT" redstone implementation. This can be one of the following values:
