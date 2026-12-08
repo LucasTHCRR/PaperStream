@@ -6,10 +6,10 @@ Subject: [PATCH] Sleeping hoppers: skip hoppers with nothing to move until
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 8cc0459fe377de9a44a6bb533be2e5a6a1187f98..dacf85dd531046db8b2ad9d101704039e59fd59a 100755
+index 739d9c8de45465ce39f916d4221819b88aee5057..845cc77aee7b33fa511552bc3184a832bbab79ed 100755
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -5225,6 +5225,9 @@ public abstract class Entity
+@@ -5232,6 +5232,9 @@ public abstract class Entity
              if (fx != this.blockPosition.getX() || fy != this.blockPosition.getY() || fz != this.blockPosition.getZ()) {
                  this.blockPosition = new BlockPos(fx, fy, fz);
                  this.inBlockState = null;
