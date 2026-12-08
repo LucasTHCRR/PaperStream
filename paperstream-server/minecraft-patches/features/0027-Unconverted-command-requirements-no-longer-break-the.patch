@@ -6,10 +6,10 @@ Subject: [PATCH] Unconverted command requirements no longer break the commands
 
 
 diff --git a/net/minecraft/commands/CommandBox.java b/net/minecraft/commands/CommandBox.java
-index e4e07a693fa0ae33b2f16bdb736ca67b7de60e6d..42af960985e292fa83e72b61175032742ea6c2d2 100755
+index 64c9a381f0779467b14247e7878861a8406ef5e3..5c04b4f18aa8f4af8febda6ca90d6a497182d3c5 100755
 --- a/net/minecraft/commands/CommandBox.java
 +++ b/net/minecraft/commands/CommandBox.java
-@@ -57,7 +57,13 @@ public class CommandBox<C extends ParseContext> {
+@@ -61,7 +61,13 @@ public class CommandBox<C extends ParseContext> {
                  return legacyCommandSourceStackBasedRequirement.test(context);
                  // Paper end - brigadier API - support legacy command source stack based requirements
              } else {

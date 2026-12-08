@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Tue, 8 Dec 2026 22:27:02 +0100
+Subject: [PATCH] Restart the JVM once with memory saving flags when they are
+ missing
+
+
+diff --git a/src/main/java/org/bukkit/craftbukkit/Main.java b/src/main/java/org/bukkit/craftbukkit/Main.java
+index 9659e3994adafc8bbde42ac4b690aa060ed6b83a..1373769c067314ce52192b3d6841e9c36aee76f3 100755
+--- a/src/main/java/org/bukkit/craftbukkit/Main.java
++++ b/src/main/java/org/bukkit/craftbukkit/Main.java
+@@ -23,6 +23,7 @@ public class Main {
+     // Paper end - Reset loggers after shutdown
+ 
+     public static void main(String[] args) {
++        if (net.paperstream.Relauncher.relaunchIfNeeded(args)) return; // PaperStream - restart with memory saving JVM flags
+         if (System.getProperty("jdk.nio.maxCachedBufferSize") == null) System.setProperty("jdk.nio.maxCachedBufferSize", "262144"); // Paper - cap per-thread NIO cache size; https://www.evanjones.ca/java-bytebuffer-leak.html
+ 
+         if (System.getProperty("joml.nounsafe") == null) {

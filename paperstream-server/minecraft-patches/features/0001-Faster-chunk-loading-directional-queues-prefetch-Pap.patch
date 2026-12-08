@@ -6,7 +6,7 @@ Subject: [PATCH] Faster chunk loading: directional queues, prefetch,
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-index c580c4b3e4b8aeedc01a413f15104f42513c0181..506a6ed9126e22fd1fa3753cb1d8b808dec8abef 100644
+index 213f0627885828f717431c5e8fb54c23e45d32ba..cdfbf445a4208c4bb4f093bc4b3237727669793f 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 @@ -400,6 +400,14 @@ public final class RegionizedPlayerChunkLoader {
@@ -37,7 +37,7 @@ index c580c4b3e4b8aeedc01a413f15104f42513c0181..506a6ed9126e22fd1fa3753cb1d8b808
          }
  
          private void flushDelayedTicketOps() {
-@@ -937,6 +947,7 @@ public final class RegionizedPlayerChunkLoader {
+@@ -933,6 +943,7 @@ public final class RegionizedPlayerChunkLoader {
              final int sendViewDistance = getSendViewDistance(loadViewDistance, clientViewDistance, playerDistances.sendViewDistance, worldDistances.sendViewDistance);
  
              final ChunkPos playerPos = this.player.chunkPosition();
@@ -45,7 +45,7 @@ index c580c4b3e4b8aeedc01a413f15104f42513c0181..506a6ed9126e22fd1fa3753cb1d8b808
              final boolean canGenerateChunks = this.canPlayerGenerateChunks();
              final int currentChunkX = playerPos.x();
              final int currentChunkZ = playerPos.z();
-@@ -956,6 +967,9 @@ public final class RegionizedPlayerChunkLoader {
+@@ -952,6 +963,9 @@ public final class RegionizedPlayerChunkLoader {
  
                      // can we still generate chunks?
                      && this.canGenerateChunks == canGenerateChunks
@@ -55,7 +55,7 @@ index c580c4b3e4b8aeedc01a413f15104f42513c0181..506a6ed9126e22fd1fa3753cb1d8b808
              ) {
                  // nothing we care about changed, so we're not re-calculating
                  return;
-@@ -984,6 +998,7 @@ public final class RegionizedPlayerChunkLoader {
+@@ -980,6 +994,7 @@ public final class RegionizedPlayerChunkLoader {
              this.genQueue.clear();
              this.loadingQueue.clear();
              this.loadQueue.clear();

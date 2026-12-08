@@ -5,10 +5,10 @@ Subject: [PATCH] Chunk send budget and villager brain throttle
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-index 170330662c59d3266a031b00081a299daf414c9f..a9ee98f3ec1537507cab5ecf95fabc1b2d9edd4e 100644
+index caf00c5456daee38c937ac273b9d7b919e380980..de02e7dbc681f70d8a785f823c7f1b22d3942c75 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-@@ -850,6 +850,12 @@ public final class RegionizedPlayerChunkLoader {
+@@ -846,6 +846,12 @@ public final class RegionizedPlayerChunkLoader {
              final long maxSendsThisTick = this.chunkSendLimiter.takeAllocation(maxSends);
              // we do not return sends that we took from the allocation back because we want to limit the max send rate, not target it
              for (long i = 0; i < maxSendsThisTick; ++i) {
@@ -21,7 +21,7 @@ index 170330662c59d3266a031b00081a299daf414c9f..a9ee98f3ec1537507cab5ecf95fabc1b
                  final long pendingSend = this.sendQueue.firstLong();
                  final int pendingSendX = CoordinateUtils.getChunkX(pendingSend);
                  final int pendingSendZ = CoordinateUtils.getChunkZ(pendingSend);
-@@ -869,7 +875,9 @@ public final class RegionizedPlayerChunkLoader {
+@@ -865,7 +871,9 @@ public final class RegionizedPlayerChunkLoader {
                  }
                  this.sendQueue.dequeueLong();
  

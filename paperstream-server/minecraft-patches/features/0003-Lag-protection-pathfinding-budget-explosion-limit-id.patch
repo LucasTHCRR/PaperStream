@@ -6,10 +6,10 @@ Subject: [PATCH] Lag protection, pathfinding budget, explosion limit, idle
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-index 506a6ed9126e22fd1fa3753cb1d8b808dec8abef..170330662c59d3266a031b00081a299daf414c9f 100644
+index cdfbf445a4208c4bb4f093bc4b3237727669793f..caf00c5456daee38c937ac273b9d7b919e380980 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-@@ -631,6 +631,7 @@ public final class RegionizedPlayerChunkLoader {
+@@ -625,6 +625,7 @@ public final class RegionizedPlayerChunkLoader {
              } else if (configLimit < 0L) {
                  configLimit = Integer.MAX_VALUE;
              } // else: use the value configured

@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Tue, 8 Dec 2026 23:15:56 +0100
+Subject: [PATCH] Share equal block shapes between block states
+
+
+diff --git a/net/minecraft/world/level/block/state/BlockBehaviour.java b/net/minecraft/world/level/block/state/BlockBehaviour.java
+index 3aa41f1c54094e4c7a4f6e47c834ad94288a9207..b358b597772971b1a964dcdaa26ff2fed9a1fabf 100755
+--- a/net/minecraft/world/level/block/state/BlockBehaviour.java
++++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
+@@ -636,7 +636,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+             this.shapeExceedsCube = this.cache == null || this.cache.largeCollisionShape; // Paper - moved from actual method to here
+ 
+             this.legacySolid = this.calculateSolid();
+-            this.occlusionShape = this.canOcclude ? this.owner.getOcclusionShape(this.asState()) : Shapes.empty();
++            this.occlusionShape = net.paperstream.ShapeInterner.intern(this.canOcclude ? this.owner.getOcclusionShape(this.asState()) : Shapes.empty()); // PaperStream - share equal shapes
+             this.solidRender = Block.isShapeFullBlock(this.occlusionShape);
+             if (this.occlusionShape.isEmpty()) {
+                 this.occlusionShapesByFace = EMPTY_OCCLUSION_SHAPES;
+@@ -646,7 +646,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+                 this.occlusionShapesByFace = new VoxelShape[DIRECTIONS.length];
+ 
+                 for (Direction direction : DIRECTIONS) {
+-                    this.occlusionShapesByFace[direction.ordinal()] = this.occlusionShape.getFaceShape(direction);
++                    this.occlusionShapesByFace[direction.ordinal()] = net.paperstream.ShapeInterner.intern(this.occlusionShape.getFaceShape(direction)); // PaperStream - share equal shapes
+                 }
+             }
+ 
+@@ -1164,7 +1164,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+ 
+             private Cache(final BlockState state) {
+                 Block block = state.getBlock();
+-                this.collisionShape = block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
++                this.collisionShape = net.paperstream.ShapeInterner.intern(block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty())); // PaperStream - share equal shapes
+                 if (!this.collisionShape.isEmpty() && state.hasOffsetFunction()) {
+                     throw new IllegalStateException(
+                         String.format(

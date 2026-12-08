@@ -35,8 +35,42 @@ public final class MemoryGuard {
         if (MinecraftServer.currentTick % CHECK_TICKS != 0) {
             return;
         }
+        if (!trimApplied) {
+            trimApplied = true;
+            applyTrim();
+        }
         checkBrake();
         checkEmpty(server);
+    }
+
+    private static boolean trimApplied;
+
+    // nur Flags anfassen, die noch auf dem JVM-Standard stehen
+    private static void applyTrim() {
+        if (!PaperStreamConfig.memoryTrim) {
+            return;
+        }
+        final com.sun.management.HotSpotDiagnosticMXBean hotspot =
+            ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class);
+        final java.util.List<String> set = new java.util.ArrayList<>();
+        setIfDefault(hotspot, "G1PeriodicGCInterval", "120000", set);
+        setIfDefault(hotspot, "MinHeapFreeRatio", "10", set);
+        setIfDefault(hotspot, "MaxHeapFreeRatio", "40", set);
+        if (!set.isEmpty()) {
+            LOGGER.info("Memory trim on: {}", String.join(", ", set));
+        }
+    }
+
+    private static void setIfDefault(final com.sun.management.HotSpotDiagnosticMXBean hotspot, final String name, final String value, final java.util.List<String> set) {
+        try {
+            final com.sun.management.VMOption option = hotspot.getVMOption(name);
+            if (option.getOrigin() == com.sun.management.VMOption.Origin.DEFAULT && option.isWriteable()) {
+                hotspot.setVMOption(name, value);
+                set.add(name + "=" + value);
+            }
+        } catch (final Exception ignored) {
+            // Flag fehlt oder ist nicht aenderbar
+        }
     }
 
     private static void checkBrake() {

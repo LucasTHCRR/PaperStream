@@ -92,7 +92,8 @@ public final class PaperStreamConfig {
     public static boolean memoryBrake = true;
     public static int memoryBrakePercent = 85;
     public static boolean memoryReleaseEmpty = true;
-    public static int memoryReleaseAfterSeconds = 300;
+    public static int memoryReleaseAfterSeconds = 120;
+    public static boolean memoryTrim = true;
 
     // items.guard
     public static boolean itemGuard = true;
@@ -119,7 +120,7 @@ public final class PaperStreamConfig {
     public static double lagGenerationFactor = 0.5D;
 
     // chunks.unload
-    public static int unloadDelayTicks = 600;
+    public static int unloadDelayTicks = 200;
     public static int unloadMinPerTick = 50;
     public static double unloadFractionPerTick = 0.05D;
 
@@ -279,6 +280,8 @@ public final class PaperStreamConfig {
             "When nobody is online, clean up the heap once so Java can give unused memory back to the system and the panel shows less RAM. Only works when -Xms is lower than -Xmx.");
         memoryReleaseAfterSeconds = integer(yaml, "memory.release-when-empty.after-seconds", memoryReleaseAfterSeconds,
             "How long the server has to be empty first.");
+        memoryTrim = bool(yaml, "memory.trim.enabled", memoryTrim,
+            "Gives unused heap back to the system while players are online too: a garbage collection runs at least every 2 minutes and the heap shrinks when more than 40 % is free (Java keeps up to 70 %). Costs a little CPU. Only works with G1 and when -Xms is lower than -Xmx. Settings you set yourself as JVM flags are left alone.");
 
         itemGuard = bool(yaml, "items.guard.enabled", itemGuard,
             "Refuse creative inventory items that carry huge amounts of data (\"server killer\" chests full of filled shulkers). Survival players cannot build such items.");
