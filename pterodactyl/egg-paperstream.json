@@ -14,8 +14,7 @@
         "pid_limit"
     ],
     "docker_images": {
-        "Java 25": "ghcr.io/pterodactyl/yolks:java_25",
-        "Java 21": "ghcr.io/pterodactyl/yolks:java_21"
+        "Java 25": "ghcr.io/pterodactyl/yolks:java_25"
     },
     "file_denylist": [],
     "startup": "bash paperstream-start.sh",
@@ -35,12 +34,12 @@
     "variables": [
         {
             "name": "Minecraft version",
-            "description": "Minecraft version to install PaperStream for: 26.3, 26.2 or 1.21.11. 26.x needs the Java 25 image, 1.21.11 the Java 21 image. Reinstall the server to change it.",
+            "description": "Minecraft version to install PaperStream for: 26.4, 26.3, 26.2 or 26.1. Needs the Java 25 image. Reinstall the server to change it.",
             "env_variable": "MINECRAFT_VERSION",
-            "default_value": "26.3",
+            "default_value": "26.4",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|in:26.3,26.2,1.21.11",
+            "rules": "required|string|in:26.4,26.3,26.2,26.1",
             "field_type": "text"
         },
         {
@@ -105,9 +104,9 @@
         },
         {
             "name": "Extra JVM arguments",
-            "description": "Added to the java command, e.g. -Dpaper.playerconnection.keepalive=60. Leave empty if unsure.",
+            "description": "Added to the java command. The default -XX:+UseCompactObjectHeaders makes objects smaller and saves about 9% heap on Java 25. Leave it unless you know why.",
             "env_variable": "JVM_ARGS",
-            "default_value": "",
+            "default_value": "-XX:+UseCompactObjectHeaders",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:512",
