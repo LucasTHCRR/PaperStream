@@ -25,6 +25,8 @@ public final class Relauncher {
         }
         try {
             final List<String> missing = missingFlags();
+            final List<String> aot = aotFlags();
+            missing.addAll(aot);
             if (missing.isEmpty()) {
                 return false;
             }
@@ -49,7 +51,7 @@ public final class Relauncher {
             }
             cmd.addAll(List.of(args));
 
-            System.out.println("[PaperStream] Restarting the JVM with " + String.join(" ", missing) + " to use less memory. Turned on by -Dpaperstream.relaunch=true or a file named paperstream.relaunch next to the jar.");
+            System.out.println("[PaperStream] Restarting the JVM with " + String.join(" ", missing) + " to use less memory and start faster. Turned on by -Dpaperstream.relaunch=true or a file named paperstream.relaunch next to the jar.");
             final Process child = new ProcessBuilder(cmd).inheritIO().start();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 if (child.isAlive()) {
@@ -66,6 +68,38 @@ public final class Relauncher {
         } catch (final Throwable t) {
             System.out.println("[PaperStream] Could not restart the JVM with memory flags, starting normally: " + t);
             return false;
+        }
+    }
+
+    // Java-25-AOT-Cache: erster Start nimmt auf, danach schneller; neu bei Jar-, Java- oder Flag-Wechsel
+    private static List<String> aotFlags() {
+        final List<String> input = ManagementFactory.getRuntimeMXBean().getInputArguments();
+        if (input.stream().anyMatch(a -> a.startsWith("-XX:AOTCache") || a.startsWith("-XX:AOTMode"))) {
+            return new ArrayList<>();
+        }
+        try {
+            ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class).getVMOption("AOTCacheOutput");
+        } catch (final IllegalArgumentException unsupported) {
+            return new ArrayList<>();
+        }
+        try {
+            final java.nio.file.Path cache = java.nio.file.Path.of("paperstream.aot");
+            final java.nio.file.Path flags = java.nio.file.Path.of("paperstream.aot.flags");
+            final String jar = System.getProperty("sun.java.command", "").split(" ", 2)[0];
+            final java.io.File jarFile = new java.io.File(jar);
+            final String sig = System.getProperty("java.home") + " " + System.getProperty("java.vm.version") + " " + jarFile.length() + " " + jarFile.lastModified() + " " + String.join(" ", input);
+            final List<String> out = new ArrayList<>();
+            if (java.nio.file.Files.exists(cache) && java.nio.file.Files.exists(flags) && sig.equals(java.nio.file.Files.readString(flags))) {
+                out.add("-XX:AOTCache=" + cache);
+            } else {
+                java.nio.file.Files.deleteIfExists(cache);
+                java.nio.file.Files.writeString(flags, sig);
+                out.add("-XX:AOTCacheOutput=" + cache);
+                System.out.println("[PaperStream] Recording the Java startup cache during this run, the next start will be faster.");
+            }
+            return out;
+        } catch (final Exception e) {
+            return new ArrayList<>();
         }
     }
 

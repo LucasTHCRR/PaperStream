@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Wed, 9 Dec 2026 13:32:34 +0100
+Subject: [PATCH] Prefetch plugin libraries in parallel
+
+
+diff --git a/src/main/java/io/papermc/paper/plugin/provider/type/spigot/SpigotPluginProvider.java b/src/main/java/io/papermc/paper/plugin/provider/type/spigot/SpigotPluginProvider.java
+index 0fd1040ed376f19c6d5326767baaf3048ce1bfb4..b8dfce6034a626866dff6cdb4ed173e5e2c3e5fa 100755
+--- a/src/main/java/io/papermc/paper/plugin/provider/type/spigot/SpigotPluginProvider.java
++++ b/src/main/java/io/papermc/paper/plugin/provider/type/spigot/SpigotPluginProvider.java
+@@ -44,6 +44,14 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
+     private final ComponentLogger componentLogger;
+     private ProviderStatus status;
+     private DependencyContext dependencyContext;
++    // PaperStream start - Libraries parallel vorab aufloesen
++    private static final java.util.concurrent.ExecutorService LIBRARY_POOL = java.util.concurrent.Executors.newFixedThreadPool(Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors())), r -> {
++        final Thread thread = new Thread(r, "PaperStream library prefetch");
++        thread.setDaemon(true);
++        return thread;
++    });
++    private final java.util.concurrent.@org.jspecify.annotations.Nullable CompletableFuture<ClassLoader> libraries;
++    // PaperStream end
+ 
+     SpigotPluginProvider(Path path, JarFile file, PluginDescriptionFile description, List<Path> paperLibraryPaths) {
+         this.path = path;
+@@ -52,8 +60,29 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
+         this.logger = PaperPluginLogger.getLogger(description);
+         this.paperLibraryPaths = paperLibraryPaths;
+         this.componentLogger = ComponentLogger.logger(this.logger.getName());
++        // PaperStream start
++        final boolean hasLibraries = !description.getLibraries().isEmpty() || paperLibraryPaths != null;
++        this.libraries = hasLibraries && !"false".equals(System.getProperty("paperstream.parallel-libraries"))
++            ? java.util.concurrent.CompletableFuture.supplyAsync(() -> LIBRARY_LOADER.createLoader(description, paperLibraryPaths), LIBRARY_POOL)
++            : null;
++        // PaperStream end
+     }
+ 
++    // PaperStream start
++    private ClassLoader paperstream$libraries() {
++        if (this.libraries == null) {
++            return LIBRARY_LOADER.createLoader(this.description, this.paperLibraryPaths);
++        }
++        try {
++            return this.libraries.join();
++        } catch (final java.util.concurrent.CompletionException e) {
++            if (e.getCause() instanceof RuntimeException runtime) throw runtime;
++            if (e.getCause() instanceof Error error) throw error;
++            throw e;
++        }
++    }
++    // PaperStream end
++
+     @Override
+     public @NotNull Path getSource() {
+         return this.path;
+@@ -122,7 +151,7 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
+ 
+             final PluginClassLoader loader;
+             try {
+-                loader = new PluginClassLoader(this.getClass().getClassLoader(), this.description, dataFolder, this.path.toFile(), LIBRARY_LOADER.createLoader(this.description, this.paperLibraryPaths), this.jarFile, this.dependencyContext); // Paper
++                loader = new PluginClassLoader(this.getClass().getClassLoader(), this.description, dataFolder, this.path.toFile(), this.paperstream$libraries(), this.jarFile, this.dependencyContext); // Paper
+             } catch (InvalidPluginException ex) {
+                 throw ex;
+             } catch (Throwable ex) {
