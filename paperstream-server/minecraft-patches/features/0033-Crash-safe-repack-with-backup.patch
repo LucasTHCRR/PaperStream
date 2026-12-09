@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Wed, 9 Dec 2026 13:26:28 +0100
+Subject: [PATCH] Crash-safe repack with backup
+
+
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFile.java b/net/minecraft/world/level/chunk/storage/RegionFile.java
+index 8c7c39ac0db3ee1e6bd63c9adaf272aaab803490..704c59f3f68e30906b93e535962862fc59ac5986 100755
+--- a/net/minecraft/world/level/chunk/storage/RegionFile.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFile.java
+@@ -444,6 +444,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         }
+ 
+         this.externalFileDir = externalFileDir;
++        paperstream$restoreBackup(path); // PaperStream - abgebrochenes Umpacken zuruecknehmen
+         this.offsets = this.header.asIntBuffer();
+         this.offsets.limit(1024);
+         this.header.position(4096);
+@@ -841,8 +842,19 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+             if (this.timestamps.get(i) > olderThan) return -1;
+             order.add(i);
+         }
++        if (order.isEmpty()) return 0;
+         order.sort(java.util.Comparator.comparingInt(i -> getSectorNumber(this.offsets.get(i))));
++        // Sicherung zuerst, wird erst nach erfolgreichem Umpacken geloescht
++        final Path backup = paperstream$backupPath(this.path);
++        final Path temp = this.path.resolveSibling(backup.getFileName() + ".tmp");
++        this.file.force(true);
++        Files.copy(this.path, temp, StandardCopyOption.REPLACE_EXISTING);
++        try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.WRITE)) {
++            channel.force(true);
++        }
++        Files.move(temp, backup, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+         int converted = 0;
++        try {
+         boolean moved = false;
+         for (final int i : order) {
+             final int offset = this.offsets.get(i);
+@@ -892,9 +904,31 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+             }
+             this.file.force(true);
+             if (this.file.size() > end * 4096L) this.file.truncate(end * 4096L);
++            this.file.force(true);
++        }
++        } catch (final IOException | RuntimeException e) {
++            // Platte und Speicher wieder angleichen, sonst bleibt die Sicherung fuer den naechsten Start
++            this.writeHeader();
++            this.file.force(true);
++            Files.deleteIfExists(backup);
++            throw e;
+         }
++        Files.deleteIfExists(backup);
+         return converted;
+     }
++
++    private static Path paperstream$backupPath(final Path path) {
++        return path.resolveSibling(path.getFileName() + ".psbak");
++    }
++
++    private static void paperstream$restoreBackup(final Path path) throws IOException {
++        Files.deleteIfExists(path.resolveSibling(path.getFileName() + ".psbak.tmp"));
++        final Path backup = paperstream$backupPath(path);
++        if (Files.exists(backup)) {
++            LOGGER.warn("Restoring {} from an interrupted PaperStream repack", path.getFileName());
++            Files.move(backup, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
++        }
++    }
+     // PaperStream end
+ 
+     private void writeHeader() throws IOException {
