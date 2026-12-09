@@ -62,6 +62,7 @@ public final class PaperStream {
         server.addTickable(() -> net.paperstream.chunks.IdlePregen.tick(server));
         server.addTickable(() -> net.paperstream.report.ReportHint.tick(server));
         server.addTickable(() -> net.paperstream.world.MemoryGuard.tick(server));
+        server.addTickable(() -> net.paperstream.chunks.ColdCompressor.tick(server));
         net.paperstream.link.ProxyLink.init(server);
         server.addTickable(net.paperstream.link.ProxyLink::tick);
         net.paperstream.update.UpdateCheck.start();

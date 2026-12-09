@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Wed, 9 Dec 2026 11:23:29 +0100
+Subject: [PATCH] Zstd cold chunk compression
+
+
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFile.java b/net/minecraft/world/level/chunk/storage/RegionFile.java
+index ff3539ecb40baff2b9fce8701738e486cdda6201..4e57e90a4e1f6cad9daa8f4080bf2de94f3ccbe5 100755
+--- a/net/minecraft/world/level/chunk/storage/RegionFile.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFile.java
+@@ -832,6 +832,54 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         return () -> Files.move(tmpPath, path, StandardCopyOption.REPLACE_EXISTING);
+     }
+ 
++    // PaperStream start - kalte Region neu packen und Datei kuerzen
++    public synchronized int paperstream$compactCold(final RegionFileVersion target, final int olderThan) throws IOException {
++        final java.util.List<Integer> order = new java.util.ArrayList<>();
++        for (int i = 0; i < 1024; i++) {
++            final int offset = this.offsets.get(i);
++            if (offset == 0) continue;
++            if (this.timestamps.get(i) > olderThan) return -1;
++            order.add(i);
++        }
++        order.sort(java.util.Comparator.comparingInt(i -> getSectorNumber(this.offsets.get(i))));
++        int done = 0;
++        for (final int i : order) {
++            final ChunkPos pos = new ChunkPos(i & 31, i >> 5);
++            final ByteBuffer head = ByteBuffer.allocate(5);
++            this.file.read(head, getSectorNumber(this.offsets.get(i)) * 4096L);
++            if (head.position() < 5) continue;
++            final byte v = head.get(4);
++            if (isExternalStreamChunk(v) || v == target.getId() || v == RegionFileVersion.VERSION_CUSTOM.getId()) continue;
++            final byte[] raw;
++            try (DataInputStream in = this.getChunkDataInputStream(pos, false)) {
++                if (in == null) continue;
++                raw = in.readAllBytes();
++            }
++            final ByteArrayOutputStream out = new ByteArrayOutputStream(raw.length / 3 + 16);
++            out.write(new byte[] {0, 0, 0, 0, (byte) target.getId()});
++            try (java.io.OutputStream wrapped = target.wrap(out)) {
++                wrapped.write(raw);
++            }
++            final ByteBuffer data = ByteBuffer.wrap(out.toByteArray());
++            data.putInt(0, data.remaining() - 4);
++            final int timestamp = this.timestamps.get(i);
++            this.write(pos, data);
++            this.timestamps.put(i, timestamp);
++            done++;
++        }
++        if (done > 0) {
++            this.writeHeader();
++            int end = 2;
++            for (int i = 0; i < 1024; i++) {
++                final int offset = this.offsets.get(i);
++                if (offset != 0) end = Math.max(end, getSectorNumber(offset) + getNumSectors(offset));
++            }
++            if (this.file.size() > end * 4096L) this.file.truncate(end * 4096L);
++        }
++        return done;
++    }
++    // PaperStream end
++
+     private void writeHeader() throws IOException {
+         this.header.position(0);
+         this.file.write(this.header, 0L);
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+index 7e815fee19ab2c283bf1fdc3d6a530d4101de3de..8ca88f03d96bca69c7136742c0d3abedc1d60820 100755
+--- a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+@@ -220,6 +220,8 @@ public class RegionFileStorage implements AutoCloseable, ca.spottedleaf.moonrise
+     }
+     // Paper end - rewrite chunk system
+ 
++    public Path paperstream$folder() { return this.folder; } // PaperStream - cold compression
++
+     public RegionFileStorage(final RegionStorageInfo info, final Path folder, final boolean sync) {
+         this.folder = folder;
+         this.sync = sync;
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFileVersion.java b/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
+index 3d5cd55972714ae4f851bca74ffb4b8fe6ff3cb9..cbdb83df66673ddc2b08649c9bdb534af0d28f29 100755
+--- a/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
+@@ -50,6 +50,13 @@ public class RegionFileVersion {
+         VERSIONS_BY_NAME.put("lz4hc", VERSION_LZ4_HC);
+     }
+     // PaperStream end
++    // PaperStream start - zstd fuer kalte Chunks, Vanilla kann das nicht lesen
++    public static final RegionFileVersion VERSION_ZSTD = register(
++        new RegionFileVersion(
++            53, "zstd", in -> new FastBufferedInputStream(new com.github.luben.zstd.ZstdInputStream(in)), out -> new BufferedOutputStream(new com.github.luben.zstd.ZstdOutputStream(out, 12))
++        )
++    );
++    // PaperStream end
+     public static final RegionFileVersion VERSION_CUSTOM = register(new RegionFileVersion(127, null, in -> {
+         throw new UnsupportedOperationException();
+     }, out -> {

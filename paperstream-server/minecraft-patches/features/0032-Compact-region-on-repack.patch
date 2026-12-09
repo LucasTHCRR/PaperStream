@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Wed, 9 Dec 2026 11:50:16 +0100
+Subject: [PATCH] Compact region on repack
+
+
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFile.java b/net/minecraft/world/level/chunk/storage/RegionFile.java
+index 94c3dea95ba14714946a92b99245115693cda0d7..8c7c39ac0db3ee1e6bd63c9adaf272aaab803490 100755
+--- a/net/minecraft/world/level/chunk/storage/RegionFile.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFile.java
+@@ -832,7 +832,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         return () -> Files.move(tmpPath, path, StandardCopyOption.REPLACE_EXISTING);
+     }
+ 
+-    // PaperStream start - kalte Region neu packen und Datei kuerzen
++    // PaperStream start - Region neu packen und nach vorne schieben, damit die Datei schrumpft
+     public synchronized int paperstream$repack(final RegionFileVersion target, final int olderThan, final int onlyFrom) throws IOException {
+         final java.util.List<Integer> order = new java.util.ArrayList<>();
+         for (int i = 0; i < 1024; i++) {
+@@ -842,41 +842,58 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+             order.add(i);
+         }
+         order.sort(java.util.Comparator.comparingInt(i -> getSectorNumber(this.offsets.get(i))));
+-        int done = 0;
++        int converted = 0;
++        boolean moved = false;
+         for (final int i : order) {
+-            final ChunkPos pos = new ChunkPos(i & 31, i >> 5);
+-            final ByteBuffer head = ByteBuffer.allocate(5);
+-            this.file.read(head, getSectorNumber(this.offsets.get(i)) * 4096L);
+-            if (head.position() < 5) continue;
+-            final byte v = head.get(4);
+-            if (isExternalStreamChunk(v) || (onlyFrom >= 0 && v != onlyFrom) || v == target.getId() || v == RegionFileVersion.VERSION_CUSTOM.getId()) continue;
+-            final byte[] raw;
+-            try (DataInputStream in = this.getChunkDataInputStream(pos, false)) {
+-                if (in == null) continue;
+-                raw = in.readAllBytes();
+-            }
+-            final ByteArrayOutputStream out = new ByteArrayOutputStream(raw.length / 3 + 16);
+-            out.write(new byte[] {0, 0, 0, 0, (byte) target.getId()});
+-            try (java.io.OutputStream wrapped = target.wrap(out)) {
+-                wrapped.write(raw);
++            final int offset = this.offsets.get(i);
++            final int sector = getSectorNumber(offset);
++            final int count = getNumSectors(offset);
++            if (count >= 255) continue;
++            final ByteBuffer stored = ByteBuffer.allocate(count * 4096);
++            this.file.read(stored, sector * 4096L);
++            if (stored.position() < 5) continue;
++            final int length = stored.getInt(0);
++            final byte v = stored.get(4);
++            if (length <= 0 || length + 4 > stored.capacity() || isExternalStreamChunk(v) || v == RegionFileVersion.VERSION_CUSTOM.getId()) continue;
++            byte[] blob = java.util.Arrays.copyOf(stored.array(), length + 4);
++            boolean changed = false;
++            if (v != target.getId() && (onlyFrom < 0 || v == onlyFrom)) {
++                final byte[] raw;
++                try (DataInputStream in = this.getChunkDataInputStream(new ChunkPos(i & 31, i >> 5), false)) {
++                    if (in == null) continue;
++                    raw = in.readAllBytes();
++                }
++                final ByteArrayOutputStream out = new ByteArrayOutputStream(raw.length / 3 + 16);
++                out.write(new byte[] {0, 0, 0, 0, (byte) target.getId()});
++                try (java.io.OutputStream wrapped = target.wrap(out)) {
++                    wrapped.write(raw);
++                }
++                final byte[] packed = out.toByteArray();
++                if (sizeToSectors(packed.length) >= 255) continue;
++                ByteBuffer.wrap(packed).putInt(0, packed.length - 4);
++                blob = packed;
++                changed = true;
++                converted++;
+             }
+-            final ByteBuffer data = ByteBuffer.wrap(out.toByteArray());
+-            data.putInt(0, data.remaining() - 4);
+-            final int timestamp = this.timestamps.get(i);
+-            this.write(pos, data);
+-            this.timestamps.put(i, timestamp);
+-            done++;
+-        }
+-        if (done > 0) {
++            final int needed = sizeToSectors(blob.length);
++            this.usedSectors.free(sector, count);
++            final int target2 = this.usedSectors.allocate(needed);
++            if (target2 == sector && !changed) continue;
++            this.file.write(ByteBuffer.wrap(blob), target2 * 4096L);
++            this.offsets.put(i, this.packSectorOffset(target2, needed));
++            moved = true;
++        }
++        if (moved) {
+             this.writeHeader();
+             int end = 2;
+             for (int i = 0; i < 1024; i++) {
+                 final int offset = this.offsets.get(i);
+                 if (offset != 0) end = Math.max(end, getSectorNumber(offset) + getNumSectors(offset));
+             }
++            this.file.force(true);
+             if (this.file.size() > end * 4096L) this.file.truncate(end * 4096L);
+         }
+-        return done;
++        return converted;
+     }
+     // PaperStream end
+ 

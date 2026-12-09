@@ -18,7 +18,7 @@ import org.bukkit.entity.Player;
 
 public final class PaperStreamCommand extends Command {
 
-    private static final List<String> SUBCOMMANDS = List.of("info", "mspt", "lag", "chunks", "report", "pregen", "reload", "profile", "migrate", "pair", "proxy");
+    private static final List<String> SUBCOMMANDS = List.of("info", "mspt", "lag", "chunks", "report", "pregen", "reload", "profile", "migrate", "pair", "proxy", "decompress");
 
     public PaperStreamCommand(final String name) {
         super(name);
@@ -58,6 +58,7 @@ public final class PaperStreamCommand extends Command {
             case "proxy" -> this.proxy(sender, args);
             case "profile" -> this.profile(sender, args);
             case "migrate" -> this.migrate(sender, args);
+            case "decompress" -> net.paperstream.chunks.ColdCompressor.decompress(net.minecraft.server.MinecraftServer.getServer(), sender::sendMessage);
             case "reload" -> {
                 if (args.length >= 2 && args[1].equalsIgnoreCase("properties")) {
                     PropertiesReload.reload(sender);

@@ -94,6 +94,8 @@ public final class PaperStreamConfig {
     public static boolean memoryReleaseEmpty = true;
     public static int memoryReleaseAfterSeconds = 120;
     public static boolean memoryTrim = true;
+    public static boolean coldCompression = false;
+    public static int coldCompressionAfterDays = 3;
 
     // items.guard
     public static boolean itemGuard = true;
@@ -282,6 +284,11 @@ public final class PaperStreamConfig {
             "How long the server has to be empty first.");
         memoryTrim = bool(yaml, "memory.trim.enabled", memoryTrim,
             "Gives unused heap back to the system while players are online too: a garbage collection runs at least every 2 minutes and the heap shrinks when more than 40 % is free (Java keeps up to 70 %). Costs a little CPU. Only works with G1 and when -Xms is lower than -Xmx. Settings you set yourself as JVM flags are left alone.");
+
+        coldCompression = bool(yaml, "chunks.cold-compression.enabled", coldCompression,
+            "While nobody is online, region files whose chunks were not saved for a while get packed with zstd (about 30-40 % smaller, a bit slower to read). A chunk goes back to normal compression when it is saved again. WARNING: vanilla, Paper and other forks can not read zstd chunks and would regenerate them.");
+        coldCompressionAfterDays = integer(yaml, "chunks.cold-compression.after-days", coldCompressionAfterDays,
+            "Days since the last save before a region file counts as cold.");
 
         itemGuard = bool(yaml, "items.guard.enabled", itemGuard,
             "Refuse creative inventory items that carry huge amounts of data (\"server killer\" chests full of filled shulkers). Survival players cannot build such items.");

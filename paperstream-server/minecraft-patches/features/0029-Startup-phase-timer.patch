@@ -1,0 +1,74 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Wed, 9 Dec 2026 00:39:55 +0100
+Subject: [PATCH] Startup phase timer
+
+
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index eb236d3bde7f0af628f3bf8347c0365c3d2e508d..73361ee8c23f2d446c50d7599657807e618f0601 100755
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -631,6 +631,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+ 
+     // Paper start - rework world loading process
+     protected void initPostWorld() {
++        net.paperstream.StartupTimer.mark("worlds"); // PaperStream - startup timer
+         // Paper start - Configurable player collision; Handle collideRule team for player collision toggle
+         final ServerScoreboard scoreboard = this.getScoreboard();
+         final java.util.Collection<String> toRemove = scoreboard.getPlayerTeams().stream().filter(team -> team.getName().startsWith("collideRule_")).map(net.minecraft.world.scores.PlayerTeam::getName).collect(java.util.stream.Collectors.toList());
+@@ -645,6 +646,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         }
+         // Paper end - Configurable player collision; Handle collideRule team for player collision toggle
+         this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
++        net.paperstream.StartupTimer.mark("enable plugins"); // PaperStream - startup timer
+         this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
+         this.server.spark.enableAfterPlugins(this.server); // Paper - spark
+         io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // Paper - reset invalid state for event fire below
+@@ -653,6 +655,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+         ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
+         this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
+         this.connection.acceptConnections();
++        net.paperstream.StartupTimer.mark("commands+load event"); // PaperStream - startup timer
+     }
+     // Paper end - rework world loading process
+ 
+@@ -1276,6 +1279,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+             final long actualDoneTimeMs = System.currentTimeMillis() - org.bukkit.craftbukkit.Main.BOOT_TIME.toEpochMilli(); // Paper - Improve startup message
+             LOGGER.info("Done ({})! For help, type \"help\"", String.format(java.util.Locale.ROOT, "%.3fs", actualDoneTimeMs / 1000.00D)); // Paper - Improve startup message
+             this.hasStarted = true;
++            net.paperstream.StartupTimer.report(); // PaperStream - startup timer
+             org.spigotmc.WatchdogThread.tick();
+             // Paper end
+             org.spigotmc.WatchdogThread.hasStarted = true; // Paper
+diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
+index e653dba347ccf3f4b8c8d4c7db4c6e7ebed4420a..0edd3c6127e493d8caba2484ca98cf843a43ce32 100755
+--- a/net/minecraft/server/dedicated/DedicatedServer.java
++++ b/net/minecraft/server/dedicated/DedicatedServer.java
+@@ -171,6 +171,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+ 
+     @Override
+     protected boolean initServer() throws IOException {
++        net.paperstream.StartupTimer.mark("bootstrap"); // PaperStream - startup timer
+         Thread consoleThread = new Thread("Server console handler") {
+             @Override
+             public void run() {
+@@ -296,8 +297,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+         }
+ 
+         // CraftBukkit start
++        net.paperstream.StartupTimer.mark("config+network"); // PaperStream - startup timer
+         this.server.loadPlugins();
++        net.paperstream.StartupTimer.mark("load plugins"); // PaperStream - startup timer
+         this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
++        net.paperstream.StartupTimer.mark("enable startup plugins"); // PaperStream - startup timer
+         // CraftBukkit end
+ 
+         // Paper start - Add Velocity IP Forwarding Support
+@@ -338,6 +342,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+         long levelNanoTime = Util.getNanos();
+         this.services.nameToIdCache().resolveOfflineUsers(!this.usesAuthentication());
+         LOGGER.info("Preparing level \"{}\"", this.getLevelIdName());
++        net.paperstream.StartupTimer.mark("pre-world"); // PaperStream - startup timer
+         this.loadLevel(this.storageSource.getLevelId()); // CraftBukkit
+         long elapsed = Util.getNanos() - levelNanoTime;
+         String time = String.format(Locale.ROOT, "%.3fs", elapsed / 1.0E9);

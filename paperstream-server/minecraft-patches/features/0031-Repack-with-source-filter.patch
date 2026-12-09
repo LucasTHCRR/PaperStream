@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Wed, 9 Dec 2026 11:34:18 +0100
+Subject: [PATCH] Repack with source filter
+
+
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFile.java b/net/minecraft/world/level/chunk/storage/RegionFile.java
+index 4e57e90a4e1f6cad9daa8f4080bf2de94f3ccbe5..94c3dea95ba14714946a92b99245115693cda0d7 100755
+--- a/net/minecraft/world/level/chunk/storage/RegionFile.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFile.java
+@@ -833,7 +833,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+     }
+ 
+     // PaperStream start - kalte Region neu packen und Datei kuerzen
+-    public synchronized int paperstream$compactCold(final RegionFileVersion target, final int olderThan) throws IOException {
++    public synchronized int paperstream$repack(final RegionFileVersion target, final int olderThan, final int onlyFrom) throws IOException {
+         final java.util.List<Integer> order = new java.util.ArrayList<>();
+         for (int i = 0; i < 1024; i++) {
+             final int offset = this.offsets.get(i);
+@@ -849,7 +849,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+             this.file.read(head, getSectorNumber(this.offsets.get(i)) * 4096L);
+             if (head.position() < 5) continue;
+             final byte v = head.get(4);
+-            if (isExternalStreamChunk(v) || v == target.getId() || v == RegionFileVersion.VERSION_CUSTOM.getId()) continue;
++            if (isExternalStreamChunk(v) || (onlyFrom >= 0 && v != onlyFrom) || v == target.getId() || v == RegionFileVersion.VERSION_CUSTOM.getId()) continue;
+             final byte[] raw;
+             try (DataInputStream in = this.getChunkDataInputStream(pos, false)) {
+                 if (in == null) continue;
