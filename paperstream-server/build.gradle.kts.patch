@@ -3,7 +3,7 @@
 @@ -23,6 +_,17 @@
      minecraftVersion = providers.gradleProperty("mcVersion")
      gitFilePatches = false
- 
+
 +    val fork = forks.register("paperstream") {
 +        upstream.patchDir("paperServer") {
 +            upstreamPath = "paper-server"
@@ -18,11 +18,10 @@
      //updatingMinecraft {
      //    oldPaperCommit = "26e0e6344fe7625e70cdf32b89e7aea11d6fb3b2"
      //}
-@@ -91,7 +_,20 @@
-     }
+@@ -97,6 +_,17 @@
+     extendsFrom(configurations.getByName(sourceSets.main.get().runtimeElementsConfigurationName))
  }
- 
--val log4jPlugins = sourceSets.create("log4jPlugins")
+
 +sourceSets {
 +    main {
 +        java { srcDir("../paper-server/src/main/java") }
@@ -34,15 +33,10 @@
 +    }
 +}
 +
-+val log4jPlugins = sourceSets.create("log4jPlugins") {
-+    java { srcDir("../paper-server/src/log4jPlugins/java") }
-+}
- configurations.named(log4jPlugins.compileClasspathConfigurationName) {
-     extendsFrom(configurations.compileClasspath.get())
- }
-@@ -114,13 +_,15 @@
- }
- 
+ // Configure mockito agent that is needed in newer java versions
+ val mockitoAgent = configurations.register("mockitoAgent")
+ abstract class MockitoAgentProvider : CommandLineArgumentProvider {
+@@ -111,11 +_,13 @@
  dependencies {
 -    implementation(project(":paper-api"))
 +    implementation(project(":paperstream-api"))
@@ -53,10 +47,10 @@
      implementation("ca.spottedleaf.leafpile:ioutil")
      implementation("org.jline:jline-terminal-ffm:4.7.1")
 +    implementation("de.empireblocks:updater-api:1.8.0") { isTransitive = false }
-     implementation("net.minecrell:terminalconsoleappender:1.3.0")
+     implementation(platform("io.papermc.pearl:pearl-bom:0.0.2"))
+     implementation("io.papermc.pearl:pearl-console-log4j")
 +    implementation("com.github.luben:zstd-jni:1.6.0-1")
      implementation("net.kyori:adventure-text-serializer-ansi")
- 
 @@ -179,14 +_,15 @@
          val gitBranch = git.exec(providers, "rev-parse", "--abbrev-ref", "HEAD").get().trim()
          attributes(
@@ -81,7 +75,7 @@
 @@ -264,7 +_,7 @@
      )
  }
- 
+
 -val generatedDir: java.nio.file.Path = layout.projectDirectory.dir("src/generated/java").asFile.toPath()
 +val generatedDir: java.nio.file.Path = rootProject.layout.projectDirectory.dir("paper-server/src/generated/java").asFile.toPath()
  idea {
