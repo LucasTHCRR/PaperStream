@@ -3,7 +3,7 @@
 @@ -23,6 +_,17 @@
      minecraftVersion = providers.gradleProperty("mcVersion")
      gitFilePatches = false
-
+ 
 +    val fork = forks.register("paperstream") {
 +        upstream.patchDir("paperServer") {
 +            upstreamPath = "paper-server"
@@ -21,7 +21,7 @@
 @@ -97,6 +_,17 @@
      extendsFrom(configurations.getByName(sourceSets.main.get().runtimeElementsConfigurationName))
  }
-
+ 
 +sourceSets {
 +    main {
 +        java { srcDir("../paper-server/src/main/java") }
@@ -75,7 +75,7 @@
 @@ -264,7 +_,7 @@
      )
  }
-
+ 
 -val generatedDir: java.nio.file.Path = layout.projectDirectory.dir("src/generated/java").asFile.toPath()
 +val generatedDir: java.nio.file.Path = rootProject.layout.projectDirectory.dir("paper-server/src/generated/java").asFile.toPath()
  idea {
