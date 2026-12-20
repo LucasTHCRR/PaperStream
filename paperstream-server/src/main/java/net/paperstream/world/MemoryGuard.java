@@ -39,11 +39,35 @@ public final class MemoryGuard {
             trimApplied = true;
             applyTrim();
         }
+        applySoftMax();
         checkBrake();
         checkEmpty(server);
     }
 
     private static boolean trimApplied;
+    private static int softMaxApplied = -1;
+
+    // ZGC: weiche Heap-Grenze, laesst sich live aendern
+    private static void applySoftMax() {
+        final int gb = PaperStreamConfig.zgcSoftMaxGb;
+        if (gb == softMaxApplied) {
+            return;
+        }
+        softMaxApplied = gb;
+        try {
+            final com.sun.management.HotSpotDiagnosticMXBean hotspot =
+                ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class);
+            if (!Boolean.parseBoolean(hotspot.getVMOption("UseZGC").getValue())) {
+                return;
+            }
+            final long max = Runtime.getRuntime().maxMemory();
+            final long bytes = gb <= 0 ? max : Math.min(max, gb * 1024L * 1024L * 1024L);
+            hotspot.setVMOption("SoftMaxHeapSize", Long.toString(bytes));
+            LOGGER.info("ZGC soft heap limit: {}", gb <= 0 ? "off" : gb + " GB");
+        } catch (final Exception e) {
+            LOGGER.warn("Could not set the ZGC soft heap limit: {}", e.toString());
+        }
+    }
 
     // nur Flags anfassen, die noch auf dem JVM-Standard stehen
     private static void applyTrim() {

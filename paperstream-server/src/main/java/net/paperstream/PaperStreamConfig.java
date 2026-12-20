@@ -94,8 +94,13 @@ public final class PaperStreamConfig {
     public static boolean memoryReleaseEmpty = true;
     public static int memoryReleaseAfterSeconds = 120;
     public static boolean memoryTrim = true;
+    public static String garbageCollector = "g1";
+    public static int zgcSoftMaxGb = 4;
+    public static int zgcMaxGb = 8;
     public static boolean coldCompression = false;
     public static int coldCompressionAfterDays = 3;
+    public static int coldCompressionFirstRunMinutes = 2;
+    public static int coldCompressionIntervalMinutes = 10;
 
     // items.guard
     public static boolean itemGuard = true;
@@ -284,11 +289,21 @@ public final class PaperStreamConfig {
             "How long the server has to be empty first.");
         memoryTrim = bool(yaml, "memory.trim.enabled", memoryTrim,
             "Gives unused heap back to the system while players are online too: a garbage collection runs at least every 2 minutes and the heap shrinks when more than 40 % is free (Java keeps up to 70 %). Costs a little CPU. Only works with G1 and when -Xms is lower than -Xmx. Settings you set yourself as JVM flags are left alone.");
+        garbageCollector = string(yaml, "memory.garbage-collector", garbageCollector,
+            "g1 or zgc. zgc keeps garbage collection pauses below about 1 ms instead of 20-50 ms, so the tick spikes from GC go away, but it needs a bit more CPU and RAM. Takes effect after a restart: PaperStream restarts the JVM once with -XX:+UseZGC, so it also works on hosts that do not let you change JVM flags. Another collector you set yourself as JVM flag (not G1) is left alone.");
+        zgcSoftMaxGb = integer(yaml, "memory.zgc-soft-max-gb", zgcSoftMaxGb,
+            "Only with zgc: the heap size in GB that ZGC tries to stay under, so the panel shows less RAM. It still grows past it when the server really needs more, up to -Xmx. 0 = no limit. Changes apply live.");
+        zgcMaxGb = integer(yaml, "memory.zgc-max-gb", zgcMaxGb,
+            "Only with zgc: hard heap limit in GB, set as -Xmx when the JVM restarts with ZGC. Without it ZGC can take almost all RAM of the machine on hosts without a memory limit. An -Xmx you set yourself is left alone. Takes effect after a restart.");
 
         coldCompression = bool(yaml, "chunks.cold-compression.enabled", coldCompression,
             "While nobody is online, region files whose chunks were not saved for a while get packed with zstd (about 30-40 % smaller, a bit slower to read). A chunk goes back to normal compression when it is saved again. WARNING: vanilla, Paper and other forks can not read zstd chunks and would regenerate them.");
         coldCompressionAfterDays = integer(yaml, "chunks.cold-compression.after-days", coldCompressionAfterDays,
             "Days since the last save before a region file counts as cold.");
+        coldCompressionFirstRunMinutes = integer(yaml, "chunks.cold-compression.first-run-minutes", coldCompressionFirstRunMinutes,
+            "Minutes after startup before the first run. Only runs while nobody is online.");
+        coldCompressionIntervalMinutes = integer(yaml, "chunks.cold-compression.interval-minutes", coldCompressionIntervalMinutes,
+            "Minutes between later runs.");
 
         itemGuard = bool(yaml, "items.guard.enabled", itemGuard,
             "Refuse creative inventory items that carry huge amounts of data (\"server killer\" chests full of filled shulkers). Survival players cannot build such items.");

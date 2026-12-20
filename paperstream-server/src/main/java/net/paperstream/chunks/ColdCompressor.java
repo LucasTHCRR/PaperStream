@@ -15,16 +15,19 @@ import org.slf4j.Logger;
 
 public final class ColdCompressor {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final int INTERVAL_TICKS = 20 * 60 * 10;
     private static final AtomicBoolean RUNNING = new AtomicBoolean();
-    private static int counter;
+    private static long ticks;
+    private static long nextRun = -1;
 
     private ColdCompressor() {
     }
 
     public static void tick(final MinecraftServer server) {
-        if (!PaperStreamConfig.coldCompression || ++counter < INTERVAL_TICKS) return;
-        counter = 0;
+        if (!PaperStreamConfig.coldCompression) return;
+        ticks++;
+        if (nextRun < 0) nextRun = Math.max(1, PaperStreamConfig.coldCompressionFirstRunMinutes) * 1200L;
+        if (ticks < nextRun) return;
+        nextRun = ticks + Math.max(1, PaperStreamConfig.coldCompressionIntervalMinutes) * 1200L;
         if (!server.getPlayerList().getPlayers().isEmpty() || !RUNNING.compareAndSet(false, true)) return;
         final int olderThan = (int) (System.currentTimeMillis() / 1000L) - PaperStreamConfig.coldCompressionAfterDays * 86400;
         final java.util.List<ServerLevel> levels = new java.util.ArrayList<>();
@@ -33,12 +36,18 @@ public final class ColdCompressor {
             int files = 0;
             int chunks = 0;
             long saved = 0;
+            LOGGER.info("[PaperStream] Cold compression started: packing chunks untouched for {}+ days with zstd", PaperStreamConfig.coldCompressionAfterDays);
             try {
                 for (final ServerLevel level : levels) {
+                    final int chunksBefore = chunks;
+                    final long savedBefore = saved;
                     final RegionFileStorage storage = level.getChunkSource().chunkMap.moonrise$getRegionStorage();
                     for (final Path file : regionFiles(storage.paperstream$folder())) {
                         // abbrechen sobald jemand joint
-                        if (!server.getPlayerList().getPlayers().isEmpty() || !server.isRunning()) return;
+                        if (!server.getPlayerList().getPlayers().isEmpty() || !server.isRunning()) {
+                            LOGGER.info("[PaperStream] Cold compression paused, a player joined. Continues on the next empty run");
+                            return;
+                        }
                         final String[] parts = file.getFileName().toString().split("\\.");
                         final int rx = Integer.parseInt(parts[1]);
                         final int rz = Integer.parseInt(parts[2]);
@@ -52,14 +61,15 @@ public final class ColdCompressor {
                             saved += before - Files.size(file);
                         }
                     }
+                    if (chunks > chunksBefore) {
+                        LOGGER.info("[PaperStream] {}: packed {} chunks, saved {} KB", level.getWorld().getName(), chunks - chunksBefore, (saved - savedBefore) / 1024);
+                    }
                 }
             } catch (final Throwable t) {
                 LOGGER.warn("[PaperStream] Cold compression stopped", t);
             } finally {
                 RUNNING.set(false);
-                if (files > 0) {
-                    LOGGER.info("[PaperStream] Packed {} cold chunks in {} region files with zstd, saved {} KB", chunks, files, saved / 1024);
-                }
+                LOGGER.info("[PaperStream] Cold compression done: {} chunks in {} region files packed, saved {} KB", chunks, files, saved / 1024);
             }
         });
     }

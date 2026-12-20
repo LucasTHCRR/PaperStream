@@ -19,12 +19,20 @@ public final class Relauncher {
 
     public static boolean relaunchIfNeeded(final String[] args) {
         // standardmaessig aus, der zweite Prozess kostet ~90 MB; an per -Dpaperstream.relaunch=true oder Datei paperstream.relaunch
-        final boolean wanted = Boolean.getBoolean("paperstream.relaunch") || new java.io.File("paperstream.relaunch").exists();
+        final boolean zgc = zgcWanted();
+        final boolean wanted = zgc || Boolean.getBoolean("paperstream.relaunch") || new java.io.File("paperstream.relaunch").exists();
         if (!wanted || System.getProperty("paperstream.relaunched") != null) {
             return false;
         }
         try {
             final List<String> missing = missingFlags();
+            final boolean switchGc = zgc && !usesZgc() && !ownGcFlag();
+            if (switchGc) {
+                missing.add("-XX:+UseZGC");
+                if (!ownXmx()) {
+                    missing.add("-Xmx" + zgcMaxGb() + "G");
+                }
+            }
             final List<String> aot = aotFlags();
             missing.addAll(aot);
             if (missing.isEmpty()) {
@@ -37,7 +45,13 @@ public final class Relauncher {
             }
             final List<String> cmd = new ArrayList<>();
             cmd.add(java.get());
-            cmd.addAll(ManagementFactory.getRuntimeMXBean().getInputArguments());
+            for (final String arg : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+                // G1-Flags vom Host stoeren ZGC
+                if (switchGc && arg.startsWith("-XX:") && (arg.contains("G1") || arg.contains("MaxGCPauseMillis") || arg.contains("ParallelRefProcEnabled") || (arg.contains("RAMPercentage") && !ownXmx()))) {
+                    continue;
+                }
+                cmd.add(arg);
+            }
             cmd.addAll(missing);
             cmd.add("-Dpaperstream.relaunched=true");
             final String main = command.split(" ", 2)[0];
@@ -51,7 +65,7 @@ public final class Relauncher {
             }
             cmd.addAll(List.of(args));
 
-            System.out.println("[PaperStream] Restarting the JVM with " + String.join(" ", missing) + " to use less memory and start faster. Turned on by -Dpaperstream.relaunch=true or a file named paperstream.relaunch next to the jar.");
+            System.out.println("[PaperStream] Restarting the JVM with " + String.join(" ", missing) + " (memory, startup, garbage collector). Turned on by -Dpaperstream.relaunch=true or a file named paperstream.relaunch next to the jar.");
             final Process child = new ProcessBuilder(cmd).inheritIO().start();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 if (child.isAlive()) {
@@ -69,6 +83,59 @@ public final class Relauncher {
             System.out.println("[PaperStream] Could not restart the JVM with memory flags, starting normally: " + t);
             return false;
         }
+    }
+
+    // liest memory.garbage-collector aus paperstream.yml, bevor die Config geladen ist
+    private static boolean zgcWanted() {
+        if ("zgc".equalsIgnoreCase(System.getProperty("paperstream.gc", ""))) {
+            return true;
+        }
+        try {
+            final java.nio.file.Path file = java.nio.file.Path.of("paperstream.yml");
+            if (!java.nio.file.Files.exists(file)) {
+                return false;
+            }
+            for (final String line : java.nio.file.Files.readAllLines(file)) {
+                final String trimmed = line.trim();
+                if (trimmed.startsWith("garbage-collector:")) {
+                    return trimmed.substring("garbage-collector:".length()).replace("'", "").replace("\"", "").trim().equalsIgnoreCase("zgc");
+                }
+            }
+        } catch (final Exception ignored) {
+        }
+        return false;
+    }
+
+    private static boolean ownXmx() {
+        return ManagementFactory.getRuntimeMXBean().getInputArguments().stream().anyMatch(a -> a.startsWith("-Xmx") || a.startsWith("-XX:MaxHeapSize"));
+    }
+
+    // harte Grenze, sonst nimmt ZGC fast den ganzen Rechner
+    private static int zgcMaxGb() {
+        int gb = 8;
+        try {
+            for (final String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("paperstream.yml"))) {
+                final String s = line.trim();
+                if (s.startsWith("zgc-max-gb:")) {
+                    gb = Integer.parseInt(s.substring("zgc-max-gb:".length()).trim());
+                }
+            }
+        } catch (final Exception ignored) {
+        }
+        return Math.max(1, gb);
+    }
+
+    private static boolean usesZgc() {
+        try {
+            return Boolean.parseBoolean(ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class).getVMOption("UseZGC").getValue());
+        } catch (final IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static boolean ownGcFlag() {
+        return ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
+            .anyMatch(a -> a.startsWith("-XX:+Use") && a.endsWith("GC") && !a.equals("-XX:+UseG1GC"));
     }
 
     // Java-25-AOT-Cache: erster Start nimmt auf, danach schneller; neu bei Jar-, Java- oder Flag-Wechsel
