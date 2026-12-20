@@ -5,7 +5,7 @@ Subject: [PATCH] Startup phase timer
 
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index eb236d3bde7f0af628f3bf8347c0365c3d2e508d..73361ee8c23f2d446c50d7599657807e618f0601 100755
+index b9034a41bfc483ca63d49f5bd4afcf69e2acbc16..7e61b5cc1a0990e21bc227507f3c3e339e50ce4c 100755
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -631,6 +631,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -41,10 +41,10 @@ index eb236d3bde7f0af628f3bf8347c0365c3d2e508d..73361ee8c23f2d446c50d7599657807e
              // Paper end
              org.spigotmc.WatchdogThread.hasStarted = true; // Paper
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index e653dba347ccf3f4b8c8d4c7db4c6e7ebed4420a..0edd3c6127e493d8caba2484ca98cf843a43ce32 100755
+index 0a6e88bf5489f73dfe70a59cc69160b53a33d30e..0af8027c26f1f20494f3c2c469f8fb5d346b4157 100755
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -171,6 +171,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -172,6 +172,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
  
      @Override
      protected boolean initServer() throws IOException {
@@ -52,7 +52,7 @@ index e653dba347ccf3f4b8c8d4c7db4c6e7ebed4420a..0edd3c6127e493d8caba2484ca98cf84
          Thread consoleThread = new Thread("Server console handler") {
              @Override
              public void run() {
-@@ -296,8 +297,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -299,8 +300,11 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
          }
  
          // CraftBukkit start
@@ -64,7 +64,7 @@ index e653dba347ccf3f4b8c8d4c7db4c6e7ebed4420a..0edd3c6127e493d8caba2484ca98cf84
          // CraftBukkit end
  
          // Paper start - Add Velocity IP Forwarding Support
-@@ -338,6 +342,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -341,6 +345,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
          long levelNanoTime = Util.getNanos();
          this.services.nameToIdCache().resolveOfflineUsers(!this.usesAuthentication());
          LOGGER.info("Preparing level \"{}\"", this.getLevelIdName());

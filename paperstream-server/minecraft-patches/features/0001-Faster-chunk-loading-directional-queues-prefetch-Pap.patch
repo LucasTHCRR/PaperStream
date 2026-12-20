@@ -64,11 +64,11 @@ index 213f0627885828f717431c5e8fb54c23e45d32ba..cdfbf445a4208c4bb4f093bc4b323772
              this.lastChunkX = currentChunkX;
              this.lastChunkZ = currentChunkZ;
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index cf8c0249b89147d49f887b0659ec2229b66fe1c4..e653dba347ccf3f4b8c8d4c7db4c6e7ebed4420a 100755
+index c5718a87ea53be98b2cae5e2d77d96067f277311..0a6e88bf5489f73dfe70a59cc69160b53a33d30e 100755
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -250,6 +250,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
-         org.spigotmc.WatchdogThread.doStart(io.papermc.paper.configuration.GlobalConfiguration.get().watchdog.timeoutSeconds, io.papermc.paper.configuration.GlobalConfiguration.get().watchdog.restartOnCrash); // Paper - start watchdog thread
+@@ -253,6 +253,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+         if (org.bukkit.craftbukkit.Main.useConsole) this.paperConsole = new com.destroystokyo.paper.console.PaperConsole(this); // Paper - Use pearl
          consoleThread.start(); // Paper - Enhance console tab completions for brigadier commands; start console thread after MinecraftServer.console & PaperConfig are initialized
          io.papermc.paper.command.PaperCommands.registerCommands(this); // Paper - setup /paper command
 +        net.paperstream.PaperStream.init(this); // PaperStream - config, chunk features and /paperstream

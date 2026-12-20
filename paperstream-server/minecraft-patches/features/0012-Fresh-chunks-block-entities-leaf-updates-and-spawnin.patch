@@ -33,7 +33,7 @@ index e212531ad27765b0e0d7d3b0eb507994f9f9ce99..704c28c3376581f26b1623b4ef7d0186
                  NaturalSpawner.spawnForChunk(this.level, chunk, spawnCookie, spawningCategories);
              }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 865f027f750baf96a80ee3b61558635a597d5d95..8e13cb58a16417fd9d40ba1e5934744497e44842 100755
+index 5c15e0bda9cbb6df5027439486a3075db8eafad2..61ac53fd1e94f1279fea4e353d909a4580d055f8 100755
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -1379,6 +1379,9 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -47,7 +47,7 @@ index 865f027f750baf96a80ee3b61558635a597d5d95..8e13cb58a16417fd9d40ba1e59347444
              // PaperStream end - redstone clock guard
              state.tick(this, pos, this.random);
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 6cd67e16b48d7cbe40091a0f27bf43d8c2d69c2a..8cc0459fe377de9a44a6bb533be2e5a6a1187f98 100755
+index 8c1ab6bb8b03ecba4ee26544e583fd391e0c5731..739d9c8de45465ce39f916d4221819b88aee5057 100755
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -374,6 +374,7 @@ public abstract class Entity
@@ -67,10 +67,10 @@ index 6cd67e16b48d7cbe40091a0f27bf43d8c2d69c2a..8cc0459fe377de9a44a6bb533be2e5a6
              input.getString("Paper.SpawnReason").ifPresent(spawnReasonName -> {
                  try {
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index e78a5ff643ca4b6cec124444798f97babd3c23df..d4ebb2a8775cd7d9ca2142c2d4044c87171da3a1 100755
+index 016d0d932f4c30e4b350dff4c692edb56aeda0e6..19a679d3bbf0d02f16076b3ec546b29384fdc236 100755
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -617,9 +617,16 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -612,9 +612,16 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
          }
      }
  
@@ -87,7 +87,7 @@ index e78a5ff643ca4b6cec124444798f97babd3c23df..d4ebb2a8775cd7d9ca2142c2d4044c87
          // Paper start
          this.loadedTicketLevel = true;
          // Paper end
-@@ -930,7 +937,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -925,7 +932,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
          public void tick() {
              if (!this.blockEntity.isRemoved() && this.blockEntity.hasLevel()) {
                  BlockPos pos = this.blockEntity.getBlockPos();
