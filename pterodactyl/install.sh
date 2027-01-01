@@ -9,9 +9,11 @@ API="https://api.github.com/repos/LucasTHCRR/PaperStream/releases?per_page=100"
 RELEASES=/tmp/paperstream-releases.json
 curl -fsSL "${API}" > "${RELEASES}" || { echo "Could not reach GitHub."; exit 1; }
 
+# A jar for this Minecraft version is named paperstream-<mc>-<version>.jar (older releases: paperstream-<mc>-beta.N.jar).
+JARSEL='.assets[] | select((.name | startswith("paperstream-" + $mc + "-")) and (.name | endswith(".jar")))'
 if [ -z "${PAPERSTREAM_BUILD}" ] || [ "${PAPERSTREAM_BUILD}" = "latest" ]; then
-  # Newest release for the chosen Minecraft version, alpha builds included.
-  TAG=$(jq -r --arg mc "${MINECRAFT_VERSION}" '[.[] | select(.tag_name | startswith($mc + "-"))][0].tag_name // empty' "${RELEASES}")
+  # Newest release that has a jar for the chosen Minecraft version.
+  TAG=$(jq -r --arg mc "${MINECRAFT_VERSION}" "[.[] | select([${JARSEL}] | length > 0)][0].tag_name // empty" "${RELEASES}")
 else
   TAG="${PAPERSTREAM_BUILD}"
 fi
@@ -21,7 +23,7 @@ if [ -z "${TAG}" ]; then
   exit 1
 fi
 
-URL=$(jq -r --arg tag "${TAG}" '.[] | select(.tag_name == $tag) | .assets[] | select(.name | test("^paperstream-.*\\.jar$")) | .browser_download_url' "${RELEASES}" | head -n 1)
+URL=$(jq -r --arg tag "${TAG}" --arg mc "${MINECRAFT_VERSION}" ".[] | select(.tag_name == \$tag) | ${JARSEL} | .browser_download_url" "${RELEASES}" | head -n 1)
 if [ -z "${URL}" ]; then
   echo "Release ${TAG} has no PaperStream jar."
   exit 1
@@ -78,7 +80,23 @@ FLAGS=""
 if [ "${AIKAR_FLAGS}" = "1" ]; then
   FLAGS="-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1"
 fi
+# Java 25+ AOT cache: the first start records which classes the server loads, later starts are about 20% faster.
+# Recorded again after a jar or Java update or when the JVM flags change. Turn off with AOT_CACHE=0.
+AOT=""
+if [ "${AOT_CACHE:-1}" = "1" ] && java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -q " AOTCacheOutput "; then
+  CACHE=paperstream.aot
+  SIG="${MAX_RAM_PERCENT:-90.0} ${FLAGS} ${JVM_ARGS}"
+  JBIN=$(readlink -f "$(command -v java)")
+  if [ -f "${CACHE}" ] && [ "${CACHE}" -nt "${SERVER_JARFILE:-server.jar}" ] && [ "${CACHE}" -nt "${JBIN}" ] && [ "$(cat "${CACHE}.flags" 2>/dev/null)" = "${SIG}" ]; then
+    AOT="-XX:AOTCache=${CACHE}"
+  else
+    rm -f "${CACHE}" "${CACHE}.flags"
+    echo "${SIG}" > "${CACHE}.flags"
+    AOT="-XX:AOTCacheOutput=${CACHE}"
+    echo "[PaperStream] Recording the Java startup cache during this run, the next start will be faster."
+  fi
+fi
 # exec, so Java gets the console input and the panel's stop command directly.
-exec java -Xms128M -XX:MaxRAMPercentage="${MAX_RAM_PERCENT:-90.0}" ${FLAGS} ${JVM_ARGS} -Dterminal.jline=false -Dterminal.ansi=true -jar "${SERVER_JARFILE:-server.jar}" --nogui
+exec java -Xms128M -XX:MaxRAMPercentage="${MAX_RAM_PERCENT:-90.0}" ${FLAGS} ${AOT} ${JVM_ARGS} -Dterminal.jline=false -Dterminal.ansi=true -jar "${SERVER_JARFILE:-server.jar}" --nogui
 START
 chmod +x paperstream-start.sh

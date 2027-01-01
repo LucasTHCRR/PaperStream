@@ -56,7 +56,7 @@ jobs:
           fi
       - name: Name the jar
         run: |
-          mc=$(grep '^mcVersion=' gradle.properties | cut -d= -f2 | sed 's/^26\.1\.2$/26.1/')
+          mc=$(grep '^mcVersion=' gradle.properties | cut -d= -f2 | sed -E 's/^(2[0-9]\.[0-9]+)\.[0-9]+$/\1/')
           version=${GITHUB_REF_NAME#v}
           mkdir out
           cp paperstream-server/build/libs/paperstream-paperclip-*.jar "out/paperstream-$mc-$version.jar"

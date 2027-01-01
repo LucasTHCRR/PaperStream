@@ -1,12 +1,12 @@
 # PaperStream
 
-A Paper fork for Minecraft 26.3, 26.2, 26.1 and 1.21.11 that uses less CPU, loads chunks faster and protects your server from lag machines.
+A Paper fork for Minecraft 26.4, 26.3, 26.2 and 26.1 that uses less CPU, loads chunks faster and protects your server from lag machines.
 
 **NOT OFFICIAL PAPER / not affiliated with PaperMC.** Please report problems to PaperStream, not to PaperMC: https://dc.gg/paperstream or [support@paperstream.dev](mailto:support@paperstream.dev)
 
 PaperStream is a drop-in replacement for Paper. Your worlds, plugins and configs keep working. Every change PaperStream makes has its own switch in `paperstream.yml`, so you can turn off anything you do not want.
 
-> Status: beta. Built for Minecraft 26.3 (branch `ver/26.3`, Java 25), 26.2 (branch `main`, Java 25), 26.1 (branch `ver/26.1`, Java 25) and 1.21.11 (branch `ver/1.21.11`, Java 21). PaperStream supports the four newest versions, 1.21.11 is dropped when 26.4 is out.
+> Status: beta. Built for Minecraft 26.4 (branch `ver/26.4`), 26.3 (branch `ver/26.3`), 26.2 (branch `main`) and 26.1 (branch `ver/26.1`), all on Java 25. PaperStream supports the four newest versions.
 
 Documentation: [Wiki](https://github.com/LucasTHCRR/PaperStream/wiki)
 
@@ -15,9 +15,11 @@ Documentation: [Wiki](https://github.com/LucasTHCRR/PaperStream/wiki)
 ### Chunk loading
 
 - **Directional loading**: chunks in front of a player load and get sent before the ones behind. Flying with an elytra, the world appears where you are heading.
+- **Fast flight** (26.4): the server no longer waits for a chunk because someone flies into it. The tick goes on and the chunk shows up once it is done. Chunks on the flight path are generated first. Close to the ground with an elytra or in a vehicle you get held at the edge for a moment instead.
+- **Near chunks first** (26.4): after a teleport, a landing or a join, the chunks right around the player come before all others.
 - **Generation boost**: fast moving players may generate more chunks at once, as long as the world is not lagging.
 - **Faster region files**: new chunks are written with LZ4 instead of zlib, which is much cheaper to read back. Old chunks stay readable, and Paper and vanilla read LZ4 too, so switching back is always possible.
-- **Unload delay and rate**: chunks a player just left stay loaded for 30 seconds (Paper: 10), so turning around does not read them from disk again. The unload rate per tick can be set as well.
+- **Unload delay and rate**: chunks a player just left stay loaded for 30 seconds (10 on 26.4 to save RAM, Paper: 10), so turning around does not read them from disk again. The unload rate per tick can be set as well.
 - **Fresh chunks**: block entities, leaf updates and mob spawning in a chunk that was just loaded and has no player close by wait a few seconds. Mobs loaded from the world file follow the activation range at once instead of ticking fully for their first 10 seconds.
 - **More chunk workers**: with `worker-threads: -1`, PaperStream uses all cores but two for chunk loading and generation (Paper uses a quarter).
 - **Chunk send budget**, **prefetch** and **fast travel** (smaller simulation distance while flying fast) are available but off by default.
@@ -37,6 +39,7 @@ Documentation: [Wiki](https://github.com/LucasTHCRR/PaperStream/wiki)
 - **Lag protection**: a world that averages more than 45 ms per tick gets half the pathfinding budget and spawns mobs only every second tick, for that world only.
 - **Idle mode**: with nobody online, worlds tick once per second. Plugins keep running normally.
 - **Per world MSPT**: `/paperstream mspt` shows how long each world takes per tick.
+- **Smaller worlds** (26.4 only, off by default): region files nobody has saved to for 3 days get packed tighter while the server is empty, about 25 to 30 % smaller than before. Paper and vanilla can still read them.
 - **Seed hiding** (off by default): players get a fake seed hash, and ores and other decorations in new chunks are placed with a secret seed, so a cracked seed shows wrong ore positions.
 
 ### Profiles
@@ -93,10 +96,12 @@ Server jars are on the [releases page](https://github.com/LucasTHCRR/PaperStream
 
 | Minecraft | Jar | Java |
 |---|---|---|
-| 26.3 | `paperstream-26.3-1.2.0-BETA.jar` | 25 |
-| 26.2 | `paperstream-26.2-1.2.0-BETA.jar` | 25 |
-| 26.1 | `paperstream-26.1-1.2.0-BETA.jar` | 25 |
-| 1.21.11 | `paperstream-1.21.11-1.2.0-BETA.jar` | 21 |
+| 26.4 | `paperstream-26.4-<version>.jar` | 25 |
+| 26.3 | `paperstream-26.3-<version>.jar` | 25 |
+| 26.2 | `paperstream-26.2-<version>.jar` | 25 |
+| 26.1 | `paperstream-26.1-<version>.jar` | 25 |
+
+The 26.4 jar is built for the newest 26.4 patch version, the release notes say which one.
 
 ## Building
 
