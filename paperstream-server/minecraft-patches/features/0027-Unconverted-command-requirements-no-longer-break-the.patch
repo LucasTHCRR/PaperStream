@@ -6,7 +6,7 @@ Subject: [PATCH] Unconverted command requirements no longer break the commands
 
 
 diff --git a/net/minecraft/commands/CommandBox.java b/net/minecraft/commands/CommandBox.java
-index 64c9a381f0779467b14247e7878861a8406ef5e3..5c04b4f18aa8f4af8febda6ca90d6a497182d3c5 100755
+index 64c9a381f0779467b14247e7878861a8406ef5e3..5c04b4f18aa8f4af8febda6ca90d6a497182d3c5 100644
 --- a/net/minecraft/commands/CommandBox.java
 +++ b/net/minecraft/commands/CommandBox.java
 @@ -61,7 +61,13 @@ public class CommandBox<C extends ParseContext> {
@@ -25,10 +25,10 @@ index 64c9a381f0779467b14247e7878861a8406ef5e3..5c04b4f18aa8f4af8febda6ca90d6a49
          }
      }
 diff --git a/net/minecraft/commands/Commands.java b/net/minecraft/commands/Commands.java
-index b657a1c1ca3c0a7fcc05f4460daf51765cb347cd..84acc85aae9fefd5400cae79886996e08def0d21 100755
+index a326cb16adc2bfccdef7094efdf075ca122fe054..f3a9f0a255cad4fd59d80e80fb0dde6cae03f4de 100644
 --- a/net/minecraft/commands/Commands.java
 +++ b/net/minecraft/commands/Commands.java
-@@ -494,6 +494,7 @@ public class Commands {
+@@ -495,6 +495,7 @@ public class Commands {
                      }
                  }
  

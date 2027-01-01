@@ -6,10 +6,10 @@ Subject: [PATCH] Tuned defaults: merge radius, optimized explosions, Alternate
 
 
 diff --git a/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java b/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
-index 2bbf17f0bb5d2dfc3fe524c0d477b44e8753ebb2..ee108cdc5e3a01ab1aceeea32773e157968826ea 100755
+index 7ccd99800c2655f0c235c663e0938524fde9c0d6..c525780766060982c9d6c68ef799e11bdf4182bc 100644
 --- a/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
 +++ b/src/main/java/io/papermc/paper/configuration/WorldConfiguration.java
-@@ -584,11 +584,11 @@ public class WorldConfiguration extends ConfigurationPart {
+@@ -629,11 +629,11 @@ public class WorldConfiguration extends ConfigurationPart {
  
              public class MergeRadius extends ConfigurationPart {
                  @Comment("The range, in blocks, that items combine within.")
@@ -23,7 +23,7 @@ index 2bbf17f0bb5d2dfc3fe524c0d477b44e8753ebb2..ee108cdc5e3a01ab1aceeea32773e157
              }
          }
  
-@@ -900,7 +900,7 @@ public class WorldConfiguration extends ConfigurationPart {
+@@ -945,7 +945,7 @@ public class WorldConfiguration extends ConfigurationPart {
          @Comment("""
              Instructs the server to cache entity lookups during an explosion, rather than recalculating throughout the
              process. This speeds up explosions significantly.""")
@@ -32,12 +32,12 @@ index 2bbf17f0bb5d2dfc3fe524c0d477b44e8753ebb2..ee108cdc5e3a01ab1aceeea32773e157
          @Comment("Instructs the server to completely block any knockback that occurs as a result of an explosion.")
          public boolean disableExplosionKnockback = false;
          @Comment("Instructs the server to generate bedrock as a single flat layer.")
-@@ -1271,7 +1271,7 @@ public class WorldConfiguration extends ConfigurationPart {
-             - ALTERNATE_CURRENT: The Alternate Current redstone implementation by Space Walker.
+@@ -1328,7 +1328,7 @@ public class WorldConfiguration extends ConfigurationPart {
              Both the Eigencraft and Alternate Current implementations change the behavior of redstone dust.
+             For Eigencraft, see theosib's comments at https://bugs.mojang.com/browse/MC/issues/MC-81098#comment-id-71035.
              For Alternate Current, see https://github.com/SpaceWalkerRS/alternate-current/blob/main/README.md.""")
 -        public RedstoneImplementation redstoneImplementation = RedstoneImplementation.VANILLA;
 +        public RedstoneImplementation redstoneImplementation = RedstoneImplementation.ALTERNATE_CURRENT; // PaperStream - Alternate Current by default
          @Comment("""
              Controls the order in which Alternate Current updates wires and neighboring blocks. Only has an effect when
-             using the "ALTERNATE_CURRENT" redstone implementation. This can be one of the following values:
+             using the `ALTERNATE_CURRENT` redstone implementation. This can be one of the following values:

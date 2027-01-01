@@ -1,0 +1,305 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Tue, 22 Dec 2026 09:08:03 +0100
+Subject: [PATCH] Cold chunk compression
+
+
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFile.java b/net/minecraft/world/level/chunk/storage/RegionFile.java
+index ff3539ecb40baff2b9fce8701738e486cdda6201..75db500bbedfbe03560f3103c0df748c4650caa5 100644
+--- a/net/minecraft/world/level/chunk/storage/RegionFile.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFile.java
+@@ -37,7 +37,9 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+     private static final int CHUNK_NOT_PRESENT = 0;
+     private final RegionStorageInfo info;
+     private final Path path;
+-    private final FileChannel file;
++    private volatile FileChannel file; // PaperStream - wird nach dem Umpacken getauscht
++    private final boolean paperstream$sync; // PaperStream
++    private int paperstream$changes; // PaperStream - zaehlt jede Aenderung am Kopf
+     private final Path externalFileDir;
+     private final RegionFileVersion version;
+     private final ByteBuffer header = ByteBuffer.allocateDirect(8192);
+@@ -444,6 +446,8 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         }
+ 
+         this.externalFileDir = externalFileDir;
++        this.paperstream$sync = sync; // PaperStream
++        paperstream$restoreBackup(path); // PaperStream - abgebrochenes Umpacken zuruecknehmen
+         this.offsets = this.header.asIntBuffer();
+         this.offsets.limit(1024);
+         this.header.position(4096);
+@@ -760,7 +764,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         return new DataOutputStream(this.version.wrap(new RegionFile.ChunkBuffer(pos)));
+     }
+ 
+-    public void flush() throws IOException {
++    public synchronized void flush() throws IOException { // PaperStream - nicht mitten im Tausch
+         this.file.force(true);
+     }
+ 
+@@ -768,6 +772,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         int offsetIndex = getOffsetIndex(pos);
+         int offset = this.offsets.get(offsetIndex);
+         if (offset != 0) {
++            this.paperstream$changes++; // PaperStream
+             this.offsets.put(offsetIndex, 0);
+             this.timestamps.put(offsetIndex, getTimestamp());
+             this.writeHeader();
+@@ -777,6 +782,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+     }
+ 
+     protected synchronized void write(final ChunkPos pos, final ByteBuffer data) throws IOException {
++        this.paperstream$changes++; // PaperStream
+         int offsetIndex = getOffsetIndex(pos);
+         int offset = this.offsets.get(offsetIndex);
+         int sectorNumber = getSectorNumber(offset);
+@@ -832,6 +838,218 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         return () -> Files.move(tmpPath, path, StandardCopyOption.REPLACE_EXISTING);
+     }
+ 
++    // PaperStream start - kalte Region neu packen: neue Datei daneben schreiben, am Ende in einem Zug tauschen
++    // -1 = nicht kalt, waehrenddessen geaendert oder abgebrochen, sonst Anzahl umgepackter Chunks
++    public int paperstream$repack(
++        final RegionFileVersion target, final int olderThan, final int onlyFrom, final java.util.function.BooleanSupplier abort
++    ) throws IOException {
++        final int[] offsets = new int[1024];
++        final int[] timestamps = new int[1024];
++        final int changes;
++        final int recalculations;
++        synchronized (this) {
++            this.offsets.get(0, offsets);
++            this.timestamps.get(0, timestamps);
++            changes = this.paperstream$changes;
++            recalculations = this.recalculateCount.get();
++        }
++
++        final java.util.List<Integer> order = new java.util.ArrayList<>();
++        for (int i = 0; i < 1024; i++) {
++            if (offsets[i] == 0) {
++                continue;
++            }
++            if (timestamps[i] > olderThan) {
++                return -1;
++            }
++            order.add(i);
++        }
++        order.sort(java.util.Comparator.comparingInt(i -> getSectorNumber(offsets[i])));
++
++        // erst nur nachsehen, eine fertige Region wird nicht noch einmal geschrieben
++        boolean needed = false;
++        for (final int i : order) {
++            final ByteBuffer head = ByteBuffer.allocate(5);
++            synchronized (this) {
++                if (this.paperstream$changedSince(changes, recalculations)) {
++                    return -1;
++                }
++                this.file.read(head, getSectorNumber(offsets[i]) * 4096L);
++            }
++            if (head.position() == 5 && paperstream$wanted(head.get(4), target, onlyFrom)) {
++                needed = true;
++                break;
++            }
++        }
++        if (!needed) {
++            return 0;
++        }
++
++        final Path real = this.path.toRealPath();
++        final Path temp = real.resolveSibling(real.getFileName() + ".pstmp");
++        final ByteBuffer newHeader = ByteBuffer.allocate(8192);
++        int converted = 0;
++        int end = 2;
++        try {
++            try (FileChannel out = FileChannel.open(temp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
++                for (final int i : order) {
++                    if (abort.getAsBoolean()) {
++                        return -1;
++                    }
++                    final int count = getNumSectors(offsets[i]);
++                    final ByteBuffer stored = ByteBuffer.allocate(count * 4096);
++                    // Lock nur fuer diesen einen Lesezugriff, gepackt wird ohne
++                    synchronized (this) {
++                        if (this.paperstream$changedSince(changes, recalculations)) {
++                            return -1;
++                        }
++                        this.readFully(stored, getSectorNumber(offsets[i]) * 4096L);
++                    }
++                    final int length = stored.position() < 5 ? 0 : stored.getInt(0);
++                    if (count >= MAX_INTERNAL_SECTORS || length <= 0 || length > stored.position() - 4) {
++                        return 0; // uebergross oder beschaedigt, Datei nicht anfassen
++                    }
++
++                    byte[] data = java.util.Arrays.copyOf(stored.array(), length + 4);
++                    if (paperstream$wanted(data[4], target, onlyFrom)) {
++                        final byte[] packed = paperstream$convert(data, target);
++                        if (packed != null) {
++                            data = packed;
++                            converted++;
++                        }
++                    }
++                    final int sectors = sizeToSectors(data.length);
++                    paperstream$writeFully(out, ByteBuffer.wrap(data), end * 4096L);
++                    newHeader.putInt(i * 4, this.packSectorOffset(end, sectors));
++                    newHeader.putInt(4096 + i * 4, timestamps[i]);
++                    end += sectors;
++                }
++                if (converted == 0) {
++                    return 0;
++                }
++                if (out.size() < end * 4096L) {
++                    paperstream$writeFully(out, ByteBuffer.allocate(1), end * 4096L - 1L);
++                }
++                paperstream$writeFully(out, newHeader.duplicate(), 0L);
++                out.force(true);
++            }
++            try {
++                Files.setPosixFilePermissions(temp, Files.getPosixFilePermissions(real));
++            } catch (final UnsupportedOperationException ignored) {
++                // Windows
++            }
++
++            synchronized (this) {
++                if (this.paperstream$changedSince(changes, recalculations)) {
++                    return -1;
++                }
++                this.paperstream$swap(temp, real);
++                this.header.put(0, newHeader, 0, 8192);
++                this.usedSectors.free(0, Integer.MAX_VALUE);
++                this.usedSectors.force(0, end);
++            }
++            return converted;
++        } finally {
++            Files.deleteIfExists(temp);
++        }
++    }
++
++    private boolean paperstream$changedSince(final int changes, final int recalculations) {
++        return !this.file.isOpen() || this.paperstream$changes != changes || this.recalculateCount.get() != recalculations;
++    }
++
++    private static boolean paperstream$wanted(final byte version, final RegionFileVersion target, final int onlyFrom) {
++        return version != target.getId() && (onlyFrom < 0 || version == onlyFrom)
++            && !isExternalStreamChunk(version) && version != RegionFileVersion.VERSION_CUSTOM.getId() && RegionFileVersion.isValidVersion(version);
++    }
++
++    private static byte @Nullable [] paperstream$convert(final byte[] stored, final RegionFileVersion target) throws IOException {
++        final byte[] raw = paperstream$unpack(stored);
++        final ByteArrayOutputStream out = new ByteArrayOutputStream(stored.length);
++        out.write(new byte[] {0, 0, 0, 0, (byte)target.getId()}, 0, 5);
++        try (java.io.OutputStream wrapped = target.wrap(out)) {
++            wrapped.write(raw);
++        }
++        final byte[] packed = out.toByteArray();
++        if (sizeToSectors(packed.length) >= MAX_INTERNAL_SECTORS) {
++            return null;
++        }
++        ByteBuffer.wrap(packed).putInt(0, packed.length - 4);
++        // Gegenprobe, vorher wird die alte Fassung nicht ersetzt
++        if (!java.util.Arrays.equals(raw, paperstream$unpack(packed))) {
++            throw new IOException("Repacked chunk does not match the original");
++        }
++        return packed;
++    }
++
++    private static byte[] paperstream$unpack(final byte[] data) throws IOException {
++        try (InputStream in = RegionFileVersion.fromId(data[4]).wrap(new ByteArrayInputStream(data, 5, data.length - 5))) {
++            return in.readAllBytes();
++        }
++    }
++
++    private static void paperstream$writeFully(final FileChannel out, final ByteBuffer data, final long position) throws IOException {
++        long at = position;
++        while (data.hasRemaining()) {
++            at += out.write(data, at);
++        }
++    }
++
++    private void paperstream$swap(final Path temp, final Path real) throws IOException {
++        final FileChannel old = this.file;
++        final FileChannel next = this.paperstream$open(temp);
++        try {
++            Files.move(temp, real, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
++        } catch (final IOException ex) {
++            // Windows ersetzt keine offene Datei: schliessen, tauschen, wieder oeffnen
++            next.close();
++            try {
++                old.close();
++                Files.move(temp, real, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
++            } finally {
++                this.file = this.paperstream$open(real);
++            }
++            return;
++        }
++        this.file = next;
++        try {
++            old.close();
++        } catch (final IOException ignored) {
++            // ab hier zaehlt nur noch die neue Datei, der Kopf muss dazu passen
++        }
++        if (this.paperstream$sync) {
++            // der Tausch selbst muss auf die Platte, bevor wieder Chunks hineingeschrieben werden
++            try (FileChannel folder = FileChannel.open(real.getParent(), StandardOpenOption.READ)) {
++                folder.force(true);
++            } catch (final IOException ignored) {
++                // Windows
++            }
++        }
++    }
++
++    private FileChannel paperstream$open(final Path path) throws IOException {
++        return this.paperstream$sync
++            ? FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE, StandardOpenOption.DSYNC)
++            : FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE);
++    }
++
++    // Sicherung aus 1.4.0/1.4.1, dort wurde noch in der Datei selbst umgepackt
++    private static void paperstream$restoreBackup(final Path path) throws IOException {
++        final Path backup = path.resolveSibling(path.getFileName() + ".psbak");
++        if (!Files.exists(backup)) {
++            return;
++        }
++        if (Files.exists(path) && Files.getLastModifiedTime(path).toMillis() - Files.getLastModifiedTime(backup).toMillis() > 600_000L) {
++            // danach hat noch jemand gespeichert (z.B. Paper), die Sicherung waere ein Rueckschritt
++            LOGGER.warn("Not restoring {}, the region file is newer. Keeping it as {}.old", backup.getFileName(), backup.getFileName());
++            Files.move(backup, path.resolveSibling(backup.getFileName() + ".old"), StandardCopyOption.REPLACE_EXISTING);
++            return;
++        }
++        LOGGER.warn("Restoring {} from an interrupted PaperStream repack", path.getFileName());
++        Files.move(backup, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
++    }
++    // PaperStream end
++
+     private void writeHeader() throws IOException {
+         this.header.position(0);
+         this.file.write(this.header, 0L);
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+index 7e815fee19ab2c283bf1fdc3d6a530d4101de3de..8ca88f03d96bca69c7136742c0d3abedc1d60820 100644
+--- a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+@@ -220,6 +220,8 @@ public class RegionFileStorage implements AutoCloseable, ca.spottedleaf.moonrise
+     }
+     // Paper end - rewrite chunk system
+ 
++    public Path paperstream$folder() { return this.folder; } // PaperStream - cold compression
++
+     public RegionFileStorage(final RegionStorageInfo info, final Path folder, final boolean sync) {
+         this.folder = folder;
+         this.sync = sync;
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFileVersion.java b/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
+index 3d5cd55972714ae4f851bca74ffb4b8fe6ff3cb9..cbdb83df66673ddc2b08649c9bdb534af0d28f29 100644
+--- a/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
+@@ -50,6 +50,13 @@ public class RegionFileVersion {
+         VERSIONS_BY_NAME.put("lz4hc", VERSION_LZ4_HC);
+     }
+     // PaperStream end
++    // PaperStream start - zstd fuer kalte Chunks, Vanilla kann das nicht lesen
++    public static final RegionFileVersion VERSION_ZSTD = register(
++        new RegionFileVersion(
++            53, "zstd", in -> new FastBufferedInputStream(new com.github.luben.zstd.ZstdInputStream(in)), out -> new BufferedOutputStream(new com.github.luben.zstd.ZstdOutputStream(out, 12))
++        )
++    );
++    // PaperStream end
+     public static final RegionFileVersion VERSION_CUSTOM = register(new RegionFileVersion(127, null, in -> {
+         throw new UnsupportedOperationException();
+     }, out -> {

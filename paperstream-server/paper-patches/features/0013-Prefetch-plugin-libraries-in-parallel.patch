@@ -5,10 +5,10 @@ Subject: [PATCH] Prefetch plugin libraries in parallel
 
 
 diff --git a/src/main/java/io/papermc/paper/plugin/provider/type/spigot/SpigotPluginProvider.java b/src/main/java/io/papermc/paper/plugin/provider/type/spigot/SpigotPluginProvider.java
-index 0fd1040ed376f19c6d5326767baaf3048ce1bfb4..b8dfce6034a626866dff6cdb4ed173e5e2c3e5fa 100755
+index b81826e55ea7d51f6ad0ccd7646d970b5f31aa79..0c393bb7755db9ebbf7c90bc1da93ceef2e6efff 100644
 --- a/src/main/java/io/papermc/paper/plugin/provider/type/spigot/SpigotPluginProvider.java
 +++ b/src/main/java/io/papermc/paper/plugin/provider/type/spigot/SpigotPluginProvider.java
-@@ -44,6 +44,14 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
+@@ -45,6 +45,14 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
      private final ComponentLogger componentLogger;
      private ProviderStatus status;
      private DependencyContext dependencyContext;
@@ -21,11 +21,11 @@ index 0fd1040ed376f19c6d5326767baaf3048ce1bfb4..b8dfce6034a626866dff6cdb4ed173e5
 +    private final java.util.concurrent.@org.jspecify.annotations.Nullable CompletableFuture<ClassLoader> libraries;
 +    // PaperStream end
  
-     SpigotPluginProvider(Path path, JarFile file, PluginDescriptionFile description, List<Path> paperLibraryPaths) {
+     SpigotPluginProvider(Path path, JarFile file, PluginDescriptionFile description, List<Path> paperLibraryPaths, List<Path> pluginClasspath) {
          this.path = path;
-@@ -52,8 +60,29 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
-         this.logger = PaperPluginLogger.getLogger(description);
+@@ -54,8 +62,29 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
          this.paperLibraryPaths = paperLibraryPaths;
+         this.pluginClasspath = pluginClasspath;
          this.componentLogger = ComponentLogger.logger(this.logger.getName());
 +        // PaperStream start
 +        final boolean hasLibraries = !description.getLibraries().isEmpty() || paperLibraryPaths != null;
@@ -53,12 +53,12 @@ index 0fd1040ed376f19c6d5326767baaf3048ce1bfb4..b8dfce6034a626866dff6cdb4ed173e5
      @Override
      public @NotNull Path getSource() {
          return this.path;
-@@ -122,7 +151,7 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
+@@ -124,7 +153,7 @@ public class SpigotPluginProvider implements PluginProvider<JavaPlugin>, Provide
  
              final PluginClassLoader loader;
              try {
--                loader = new PluginClassLoader(this.getClass().getClassLoader(), this.description, dataFolder, this.path.toFile(), LIBRARY_LOADER.createLoader(this.description, this.paperLibraryPaths), this.jarFile, this.dependencyContext); // Paper
-+                loader = new PluginClassLoader(this.getClass().getClassLoader(), this.description, dataFolder, this.path.toFile(), this.paperstream$libraries(), this.jarFile, this.dependencyContext); // Paper
+-                loader = new PluginClassLoader(this.getClass().getClassLoader(), this.description, dataFolder, this.path.toFile(), LIBRARY_LOADER.createLoader(this.description, this.paperLibraryPaths), this.jarFile, this.dependencyContext, this.pluginClasspath); // Paper
++                loader = new PluginClassLoader(this.getClass().getClassLoader(), this.description, dataFolder, this.path.toFile(), this.paperstream$libraries(), this.jarFile, this.dependencyContext, this.pluginClasspath); // Paper
              } catch (InvalidPluginException ex) {
                  throw ex;
              } catch (Throwable ex) {

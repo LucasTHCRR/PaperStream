@@ -6,7 +6,7 @@ Subject: [PATCH] Cheaper chunk generation: no per block objects, lazy
 
 
 diff --git a/net/minecraft/server/level/WorldGenRegion.java b/net/minecraft/server/level/WorldGenRegion.java
-index 7f271a70f333923f2694b6adf0913d3e5949443c..d990ec3372e80fad5cafc1c4b835fab9e86dd32d 100755
+index 7f271a70f333923f2694b6adf0913d3e5949443c..d990ec3372e80fad5cafc1c4b835fab9e86dd32d 100644
 --- a/net/minecraft/server/level/WorldGenRegion.java
 +++ b/net/minecraft/server/level/WorldGenRegion.java
 @@ -77,7 +77,7 @@ public class WorldGenRegion implements WorldGenLevel {
@@ -42,7 +42,7 @@ index 7f271a70f333923f2694b6adf0913d3e5949443c..d990ec3372e80fad5cafc1c4b835fab9
      }
  }
 diff --git a/net/minecraft/world/level/levelgen/Aquifer.java b/net/minecraft/world/level/levelgen/Aquifer.java
-index 98b213b72ab423f34c911eac5f5693d440fa1fb3..4a9d3cb8ab76048669f7ad090ba400b79940476b 100755
+index 98b213b72ab423f34c911eac5f5693d440fa1fb3..4a9d3cb8ab76048669f7ad090ba400b79940476b 100644
 --- a/net/minecraft/world/level/levelgen/Aquifer.java
 +++ b/net/minecraft/world/level/levelgen/Aquifer.java
 @@ -127,6 +127,7 @@ public interface Aquifer {
@@ -64,7 +64,7 @@ index 98b213b72ab423f34c911eac5f5693d440fa1fb3..4a9d3cb8ab76048669f7ad090ba400b7
                  double barrier12 = similarity12 * this.calculatePressure(blockX, blockY, blockZ, barrierNoiseValue, closestStatus1, closestStatus2);
                  if (density + barrier12 > 0.0) {
 diff --git a/net/minecraft/world/level/levelgen/PositionalRandomFactory.java b/net/minecraft/world/level/levelgen/PositionalRandomFactory.java
-index 0e6ce5959bc89b023de451c5fa8c12de1696897c..f94752a6c7f08ac3820deb6ac501dfad89c8a9ed 100755
+index 0e6ce5959bc89b023de451c5fa8c12de1696897c..f94752a6c7f08ac3820deb6ac501dfad89c8a9ed 100644
 --- a/net/minecraft/world/level/levelgen/PositionalRandomFactory.java
 +++ b/net/minecraft/world/level/levelgen/PositionalRandomFactory.java
 @@ -20,6 +20,12 @@ public interface PositionalRandomFactory {
@@ -81,7 +81,7 @@ index 0e6ce5959bc89b023de451c5fa8c12de1696897c..f94752a6c7f08ac3820deb6ac501dfad
      void parityConfigString(StringBuilder sb);
  }
 diff --git a/net/minecraft/world/level/levelgen/XoroshiroRandomSource.java b/net/minecraft/world/level/levelgen/XoroshiroRandomSource.java
-index fe3f1777546504cab9c9d1fcf7d5c2efe59d100a..7c22318e5dc37e0593f40809dafc878ad097d2a2 100755
+index 2acf6f70f9a3fb979e288c31470af6f4e72f3cea..3849103048dffba3a6166f4845c917963db021ef 100644
 --- a/net/minecraft/world/level/levelgen/XoroshiroRandomSource.java
 +++ b/net/minecraft/world/level/levelgen/XoroshiroRandomSource.java
 @@ -125,6 +125,20 @@ public class XoroshiroRandomSource implements RandomSource {
@@ -106,7 +106,7 @@ index fe3f1777546504cab9c9d1fcf7d5c2efe59d100a..7c22318e5dc37e0593f40809dafc878a
          public RandomSource fromHashOf(final String name) {
              RandomSupport.Seed128bit seed = RandomSupport.seedFromHashOf(name);
 diff --git a/net/minecraft/world/level/levelgen/material/condition/VerticalGradientCondition.java b/net/minecraft/world/level/levelgen/material/condition/VerticalGradientCondition.java
-index fe68d13f80bf9358e30939ea257a0bbe84dc42df..ee404300490e2fc3ab8283b80010759e81dab3a7 100755
+index fe68d13f80bf9358e30939ea257a0bbe84dc42df..ee404300490e2fc3ab8283b80010759e81dab3a7 100644
 --- a/net/minecraft/world/level/levelgen/material/condition/VerticalGradientCondition.java
 +++ b/net/minecraft/world/level/levelgen/material/condition/VerticalGradientCondition.java
 @@ -42,8 +42,7 @@ public record VerticalGradientCondition(Identifier randomName, VerticalAnchor tr

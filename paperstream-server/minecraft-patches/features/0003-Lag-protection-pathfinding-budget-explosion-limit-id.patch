@@ -18,10 +18,10 @@ index cdfbf445a4208c4bb4f093bc4b3237727669793f..caf00c5456daee38c937ac273b9d7b91
  
              return configLimit;
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index bafaa7ac0dda5060878115ed3454ddb9d0150a19..909a4d3a960e002a53c1d2c531122fc21daf3e3b 100755
+index 25feefa1872259f68d4419fe0b662f4727a8b047..d6059a03ff78839228dbc1df38eeea4828c613e2 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1803,7 +1803,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1804,7 +1804,9 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          this.updateEffectiveRespawnData();
  
          this.isIteratingOverLevels = true; // Paper - Throw exception on world create while being ticked
@@ -32,7 +32,7 @@ index bafaa7ac0dda5060878115ed3454ddb9d0150a19..909a4d3a960e002a53c1d2c531122fc2
              level.hasEntityMoveEvent = io.papermc.paper.event.entity.EntityMoveEvent.getHandlerList().getRegisteredListeners().length > 0; // Paper - Add EntityMoveEvent
              level.updateLagCompensationTick(); // Paper - lag compensation
 diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
-index 1c9cf98a70f52489d917745a910b13ea807dc363..e212531ad27765b0e0d7d3b0eb507994f9f9ce99 100755
+index 1c9cf98a70f52489d917745a910b13ea807dc363..e212531ad27765b0e0d7d3b0eb507994f9f9ce99 100644
 --- a/net/minecraft/server/level/ServerChunkCache.java
 +++ b/net/minecraft/server/level/ServerChunkCache.java
 @@ -623,7 +623,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
@@ -45,7 +45,7 @@ index 1c9cf98a70f52489d917745a910b13ea807dc363..e212531ad27765b0e0d7d3b0eb507994
                  NaturalSpawner.spawnForChunk(this.level, chunk, spawnCookie, spawningCategories);
              }
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index d2e90fb593b29778d4918ff4c2f87ee082094a1e..194bfae545cd5ae70271efa3501c1e16c6450de7 100755
+index f836446884379b6f8cfa40b3f837fd25a5875632..aa429f1dcd6ce9583f8e84abda81527fed28b305 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -185,6 +185,7 @@ import org.slf4j.Logger;
@@ -65,7 +65,7 @@ index d2e90fb593b29778d4918ff4c2f87ee082094a1e..194bfae545cd5ae70271efa3501c1e16
          this.explode0(source, damageSource, damageCalculator, x, y, z, r, fire, interactionType, smallExplosionParticles, largeExplosionParticles, blockParticles, explosionSound);
      }
 diff --git a/net/minecraft/world/entity/ai/navigation/PathNavigation.java b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
-index 5b9ca7c47f4a9fce4c8ef920a43cf411d2f94959..7c6f13beca5a6b6e31e3b98606491938c1aea87d 100755
+index 5b9ca7c47f4a9fce4c8ef920a43cf411d2f94959..7c6f13beca5a6b6e31e3b98606491938c1aea87d 100644
 --- a/net/minecraft/world/entity/ai/navigation/PathNavigation.java
 +++ b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
 @@ -171,6 +171,12 @@ public abstract class PathNavigation {

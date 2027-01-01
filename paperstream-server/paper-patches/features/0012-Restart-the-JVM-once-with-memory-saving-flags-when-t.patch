@@ -6,10 +6,10 @@ Subject: [PATCH] Restart the JVM once with memory saving flags when they are
 
 
 diff --git a/src/main/java/org/bukkit/craftbukkit/Main.java b/src/main/java/org/bukkit/craftbukkit/Main.java
-index 9659e3994adafc8bbde42ac4b690aa060ed6b83a..1373769c067314ce52192b3d6841e9c36aee76f3 100755
+index 6dc732ffe3cb6caa2183f5d1a7f9de1ca77bcc03..fa1b849b0feeab4d884e8db0f36d3f27a3465cd7 100644
 --- a/src/main/java/org/bukkit/craftbukkit/Main.java
 +++ b/src/main/java/org/bukkit/craftbukkit/Main.java
-@@ -23,6 +23,7 @@ public class Main {
+@@ -22,6 +22,7 @@ public class Main {
      // Paper end - Reset loggers after shutdown
  
      public static void main(String[] args) {

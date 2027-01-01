@@ -5,7 +5,7 @@ Subject: [PATCH] Fewer worker threads on small machines
 
 
 diff --git a/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java b/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
-index 6380125595fd55927dd69381bb987f4d1dd000fa..0d72440d019073ed2273625c9acb087db54abc96 100755
+index 6380125595fd55927dd69381bb987f4d1dd000fa..0d72440d019073ed2273625c9acb087db54abc96 100644
 --- a/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
 +++ b/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
 @@ -42,7 +42,8 @@ public final class MoonriseCommon {

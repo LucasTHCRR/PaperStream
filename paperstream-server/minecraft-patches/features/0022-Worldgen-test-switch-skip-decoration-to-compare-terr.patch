@@ -6,7 +6,7 @@ Subject: [PATCH] Worldgen test switch: skip decoration to compare terrain
 
 
 diff --git a/net/minecraft/world/level/chunk/ChunkGenerator.java b/net/minecraft/world/level/chunk/ChunkGenerator.java
-index d8ef5d7d48e0f0f0d4616fe0aefd323e29c502f4..65b9ba966fd5537b721591674bb41f75c0811c51 100755
+index d8ef5d7d48e0f0f0d4616fe0aefd323e29c502f4..65b9ba966fd5537b721591674bb41f75c0811c51 100644
 --- a/net/minecraft/world/level/chunk/ChunkGenerator.java
 +++ b/net/minecraft/world/level/chunk/ChunkGenerator.java
 @@ -582,6 +582,9 @@ public abstract class ChunkGenerator {

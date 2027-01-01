@@ -6,7 +6,7 @@ Subject: [PATCH] Logs: one file per day, restarts append after a start marker,
 
 
 diff --git a/src/main/java/io/papermc/paper/PaperBootstrap.java b/src/main/java/io/papermc/paper/PaperBootstrap.java
-index 5d24f049fa88ed619c7793cf57525aca641a6df7..3d74ceb1dd0ca25a461fad3dc0209f93c94ba174 100755
+index 5d24f049fa88ed619c7793cf57525aca641a6df7..3d74ceb1dd0ca25a461fad3dc0209f93c94ba174 100644
 --- a/src/main/java/io/papermc/paper/PaperBootstrap.java
 +++ b/src/main/java/io/papermc/paper/PaperBootstrap.java
 @@ -20,6 +20,7 @@ public final class PaperBootstrap {
@@ -18,7 +18,7 @@ index 5d24f049fa88ed619c7793cf57525aca641a6df7..3d74ceb1dd0ca25a461fad3dc0209f93
  
          Main.main(options);
 diff --git a/src/main/resources/log4j2.xml b/src/main/resources/log4j2.xml
-index 4d881018248133d51661b45a087ebafdca62be8f..236673ce41e4a83d69b395a999133f4fbc9e36cf 100755
+index 60c6c83721075b443c0bee0389094fe92c4b3072..0c73bf626263fca9e03a0b7e41743c5a8d8863a8 100644
 --- a/src/main/resources/log4j2.xml
 +++ b/src/main/resources/log4j2.xml
 @@ -25,9 +25,17 @@

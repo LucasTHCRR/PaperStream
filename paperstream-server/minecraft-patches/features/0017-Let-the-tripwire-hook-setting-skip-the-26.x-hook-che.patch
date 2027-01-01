@@ -5,7 +5,7 @@ Subject: [PATCH] Let the tripwire hook setting skip the 26.x hook check too
 
 
 diff --git a/net/minecraft/world/level/block/TripWireHookBlock.java b/net/minecraft/world/level/block/TripWireHookBlock.java
-index b9090b80f9489431b11da29acf1f499e94c022ea..f520e788075460a131f0c959d42ff6268d26e396 100755
+index b9090b80f9489431b11da29acf1f499e94c022ea..f520e788075460a131f0c959d42ff6268d26e396 100644
 --- a/net/minecraft/world/level/block/TripWireHookBlock.java
 +++ b/net/minecraft/world/level/block/TripWireHookBlock.java
 @@ -163,7 +163,8 @@ public class TripWireHookBlock extends Block {

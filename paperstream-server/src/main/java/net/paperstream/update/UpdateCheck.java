@@ -42,8 +42,8 @@ public final class UpdateCheck {
             return;
         }
         final String mc = io.papermc.paper.ServerBuildInfo.buildInfo().minecraftVersionId();
-        // 26.1.x heisst im Release nur 26.1
-        final String mcName = mc.matches("26\\.1\\.\\d+") ? "26.1" : mc;
+        // 26.4.1 heisst im Release nur 26.4
+        final String mcName = mc.replaceFirst("^(2\\d\\.\\d+)\\.\\d+$", "$1");
         final boolean beta = version.toUpperCase(Locale.ROOT).matches(".*-(BETA|ALPHA).*");
         final String userAgent = "PaperStream/" + version;
         final Pattern asset = Pattern.compile(Pattern.quote("paperstream-" + mcName + "-") + "\\d.*\\.jar");
@@ -83,6 +83,12 @@ public final class UpdateCheck {
         final AutoUpdater.Result result = auto.stage(v, jar, UPDATE_FOLDER);
         switch (result.status()) {
             case STAGED, ALREADY_STAGED -> {
+                final String mc = io.papermc.paper.ServerBuildInfo.buildInfo().minecraftVersionId();
+                final String newMc = minecraftVersion(Path.of(result.detail()));
+                if (!mc.equals(newMc)) {
+                    LOGGER.warn("PaperStream {} is for Minecraft {} and this server runs {}. Players would need {} too, so it is not installed by itself. The jar is in {}", result.version(), newMc, mc, newMc, result.detail());
+                    return;
+                }
                 staged = Path.of(result.detail());
                 stagedVersion = result.version();
                 LOGGER.warn("PaperStream {} is downloaded and replaces {} when the server stops.", result.version(), jar.getName());
@@ -105,6 +111,15 @@ public final class UpdateCheck {
         } catch (final Exception e) {
             // Windows sperrt die laufende Jar
             System.out.println("[PaperStream] Could not replace " + jar.getName() + " (" + e + "). The new jar is in " + from.toAbsolutePath() + ", copy it over by hand.");
+        }
+    }
+
+    // steht in jedem Paperclip-Jar: Hash, Minecraft-Version, Pfad
+    private static String minecraftVersion(final Path paperclip) {
+        try (JarFile jar = new JarFile(paperclip.toFile()); java.io.InputStream in = jar.getInputStream(jar.getEntry("META-INF/versions.list"))) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\t")[1];
+        } catch (final Exception e) {
+            return "unknown";
         }
     }
 

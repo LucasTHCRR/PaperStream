@@ -6,7 +6,7 @@ Subject: [PATCH] bStats: report to service 34877 (PaperStream) instead of
 
 
 diff --git a/src/main/java/com/destroystokyo/paper/Metrics.java b/src/main/java/com/destroystokyo/paper/Metrics.java
-index 5b60f88261caf0306ab32c82faf784337d27aafe..15fc7db40b6a5e0ec16cde72cac0c7cafe8da4b7 100755
+index 5b60f88261caf0306ab32c82faf784337d27aafe..15fc7db40b6a5e0ec16cde72cac0c7cafe8da4b7 100644
 --- a/src/main/java/com/destroystokyo/paper/Metrics.java
 +++ b/src/main/java/com/destroystokyo/paper/Metrics.java
 @@ -562,6 +562,12 @@ public class Metrics {

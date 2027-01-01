@@ -22,10 +22,10 @@ index 6c38cd3f36a6fd4d4abcc8dcb5af4a2d718c99d4..8c2ffff2a80654e020bf1f767a25d44f
          this.chunkHolderManager.raisePriority(x, z, priority);
      }
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index c9a9554f452d5979a19a94086eed65123385eeb1..eb236d3bde7f0af628f3bf8347c0365c3d2e508d 100755
+index 1f67f85c3c83f092dac86b3819c55cd04f55fe4c..effe1640814bfa4e5f194320227135d6c5f3dc63 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1197,7 +1197,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1198,7 +1198,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              profiler.popPush("moonrise:legacy_chunk_tasks");
              world.getChunkSource().mainThreadProcessor.executeAllRecentInternalTasks();
              profiler.popPush("moonrise:chunk_system_tasks");

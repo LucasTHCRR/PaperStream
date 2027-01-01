@@ -1,0 +1,209 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Tue, 22 Dec 2026 14:48:11 +0000
+Subject: [PATCH] Flight path and near chunks first
+
+
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
+index de02e7dbc681f70d8a785f823c7f1b22d3942c75..631a87ec39550525fee8843892ccfc603411763f 100644
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
+@@ -497,10 +497,17 @@ public final class RegionizedPlayerChunkLoader {
+             protected void removeCallback(final PlayerChunkLoaderData parameter, final int chunkX, final int chunkZ) {
+                 final long chunk = CoordinateUtils.getChunkKey(chunkX, chunkZ);
+                 final byte ticketStage = parameter.chunkTicketStage.remove(chunk);
++                parameter.psPrefetch.chunkTooLate(chunk); // PaperStream - fast flight
+                 final int level = TICKET_STAGE_TO_LEVEL[ticketStage];
+                 if (level > ChunkHolderManager.MAX_TICKET_LEVEL) {
+                     return;
+                 }
++                // PaperStream start - fast flight, unfinished chunks left behind are dropped instead of being finished for nobody
++                if (parameter.psPrefetch.isFast() && ((ChunkSystemLevel)parameter.world).moonrise$getFullChunkIfLoaded(chunkX, chunkZ) == null) {
++                    parameter.pushDelayedTicketOp(ChunkHolderManager.TicketOperation.removeOp(chunk, PLAYER_TICKET, level, parameter.idBoxed));
++                    return;
++                }
++                // PaperStream end - fast flight
+ 
+                 parameter.pushDelayedTicketOp(ChunkHolderManager.TicketOperation.addAndRemove(
+                         chunk,
+@@ -625,7 +632,7 @@ public final class RegionizedPlayerChunkLoader {
+             } else if (configLimit < 0L) {
+                 configLimit = Integer.MAX_VALUE;
+             } // else: use the value configured
+-            configLimit = (long)(configLimit * this.psPrefetch.generationBoost(this.world)); // PaperStream - generation boost for fast players
++            configLimit = this.psPrefetch.generationLimit(this.world, configLimit); // PaperStream - generation limit for fast players
+             configLimit = configLimit - this.generatingQueue.size();
+ 
+             return configLimit;
+@@ -647,6 +654,35 @@ public final class RegionizedPlayerChunkLoader {
+             return Math.max(Math.abs(dx), Math.abs(dz)) <= this.lastTickDistance;
+         }
+ 
++        // PaperStream start - near chunks and the flight path first
++        private final LongArrayList psUrgent = new LongArrayList();
++
++        private void psAddUrgent(final long chunk, final int chunkX, final int chunkZ) {
++            if (this.psPrefetch.becomesUrgent(chunk, chunkX - this.lastChunkX, chunkZ - this.lastChunkZ)) {
++                this.psUrgent.add(chunk);
++            }
++        }
++
++        private void psRaiseUrgent() {
++            if (this.psUrgent.isEmpty()) {
++                return;
++            }
++            final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler scheduler = ((ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler();
++            final Priority priority = this.psPrefetch.isFast() ? Priority.HIGH : Priority.HIGHER;
++            final int lockRadius = this.lastLoadDistance + 1 + ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getMaxAccessRadius();
++            final ca.spottedleaf.concurrentutil.lock.ReentrantAreaLock.Node lock = scheduler.schedulingLockArea.lock(this.lastChunkX, this.lastChunkZ, lockRadius);
++            try {
++                for (int i = 0, len = this.psUrgent.size(); i < len; ++i) {
++                    final long chunk = this.psUrgent.getLong(i);
++                    scheduler.raisePriority(CoordinateUtils.getChunkX(chunk), CoordinateUtils.getChunkZ(chunk), priority);
++                }
++            } finally {
++                scheduler.schedulingLockArea.unlock(lock);
++            }
++            this.psUrgent.clear();
++        }
++        // PaperStream end - near chunks and the flight path first
++
+         private boolean areNeighboursGenerated(final int chunkX, final int chunkZ, final int radius) {
+             for (int dz = -radius; dz <= radius; ++dz) {
+                 for (int dx = -radius; dx <= radius; ++dx) {
+@@ -751,18 +787,26 @@ public final class RegionizedPlayerChunkLoader {
+             }
+ 
+             // try to progress chunk generations
++            final LongArrayList psWaiting = !this.generatingQueue.isEmpty() && (this.psPrefetch.isFast() || net.paperstream.PaperStreamConfig.nearFirst) ? new LongArrayList() : null; // PaperStream - fast flight, near chunks first
+             while (!this.generatingQueue.isEmpty()) {
+                 final long pendingGenChunk = this.generatingQueue.firstLong();
+                 final int pendingChunkX = CoordinateUtils.getChunkX(pendingGenChunk);
+                 final int pendingChunkZ = CoordinateUtils.getChunkZ(pendingGenChunk);
+                 final LevelChunk pending = ((ChunkSystemLevel)this.world).moonrise$getFullChunkIfLoaded(pendingChunkX, pendingChunkZ);
+                 if (pending == null) {
++                    // PaperStream start - fast flight, one unfinished chunk does not hold back the finished ones
++                    if (psWaiting != null) {
++                        psWaiting.add(this.generatingQueue.dequeueLong());
++                        continue;
++                    }
++                    // PaperStream end - fast flight
+                     // nothing to do here
+                     break;
+                 }
+ 
+                 // chunk has generated, so we can take it out of queue
+                 this.generatingQueue.dequeueLong();
++                if (psWaiting != null) this.psPrefetch.chunkFinished(pendingGenChunk, pendingChunkX - this.lastChunkX, pendingChunkZ - this.lastChunkZ); // PaperStream - fast flight
+ 
+                 final byte prev = this.chunkTicketStage.put(pendingGenChunk, CHUNK_TICKET_STAGE_GENERATED);
+                 if (prev != CHUNK_TICKET_STAGE_GENERATING) {
+@@ -779,6 +823,14 @@ public final class RegionizedPlayerChunkLoader {
+                 }
+             }
+ 
++            // PaperStream start - fast flight
++            if (psWaiting != null) {
++                for (int i = 0, len = psWaiting.size(); i < len; ++i) {
++                    this.generatingQueue.enqueue(psWaiting.getLong(i));
++                }
++            }
++            // PaperStream end - fast flight
++
+             // try to push more chunk generations
+             final long maxGens = Math.max(0L, Math.min(MAX_RATE, Math.min(this.genQueue.size(), this.getMaxChunkGenerates())));
+             final long maxGensThisTick = this.chunkGenerateTicketLimiter.takeAllocation(maxGens);
+@@ -788,11 +840,13 @@ public final class RegionizedPlayerChunkLoader {
+                 final int chunkX = CoordinateUtils.getChunkX(chunkKey);
+                 final int chunkZ = CoordinateUtils.getChunkZ(chunkKey);
+                 final ChunkAccess chunk = ((ChunkSystemLevel)this.world).moonrise$getAnyChunkIfLoaded(chunkX, chunkZ);
++                if (this.psPrefetch.isBehind(chunkX - this.lastChunkX, chunkZ - this.lastChunkZ)) break; // PaperStream - fast flight, nothing is started behind the player
+                 if (chunk.getPersistedStatus() != ChunkStatus.FULL) {
+                     // only rate limit actual generations
+                     if ((ratedGensThisTick + 1L) > maxGensThisTick) {
+                         break;
+                     }
++                    this.psPrefetch.chunkStarted(chunkKey); // PaperStream - fast flight
+                     ++ratedGensThisTick;
+                 }
+ 
+@@ -809,10 +863,12 @@ public final class RegionizedPlayerChunkLoader {
+                             PLAYER_TICKET, LOADED_TICKET_LEVEL, this.idBoxed
+                     )
+                 );
++                this.psAddUrgent(chunkKey, chunkX, chunkZ); // PaperStream - near chunks and the flight path first
+                 this.generatingQueue.enqueue(chunkKey);
+             }
+             // take the allocations we actually used
+             this.chunkGenerateTicketLimiter.returnUnused(maxGensThisTick - ratedGensThisTick);
++            this.psRaiseUrgent(); // PaperStream - near chunks and the flight path first
+ 
+             // try to pull ticking chunks
+             while (!this.tickingQueue.isEmpty()) {
+@@ -845,7 +901,9 @@ public final class RegionizedPlayerChunkLoader {
+             final long maxSends = Math.max(0L, Math.min(MAX_RATE, Math.min(this.sendQueue.size(), Integer.MAX_VALUE))); // note: no logic to track concurrent sends
+             final long maxSendsThisTick = this.chunkSendLimiter.takeAllocation(maxSends);
+             // we do not return sends that we took from the allocation back because we want to limit the max send rate, not target it
++            final LongArrayList psSkipped = this.psPrefetch.isFast() || (net.paperstream.PaperStreamConfig.nearFirst && !this.generatingQueue.isEmpty()) ? new LongArrayList() : null; // PaperStream - fast flight, near chunks first
+             for (long i = 0; i < maxSendsThisTick; ++i) {
++                if (psSkipped != null && this.sendQueue.isEmpty()) break; // PaperStream - fast flight
+                 // PaperStream start - main thread time budget for chunk sending
+                 if (i > 0 && net.paperstream.chunk.ChunkSendBudget.exhausted()) {
+                     this.chunkSendLimiter.returnUnused(maxSendsThisTick - i);
+@@ -857,6 +915,13 @@ public final class RegionizedPlayerChunkLoader {
+                 final int pendingSendZ = CoordinateUtils.getChunkZ(pendingSend);
+                 final LevelChunk chunk = ((ChunkSystemLevel)this.world).moonrise$getFullChunkIfLoaded(pendingSendX, pendingSendZ);
+                 if (!this.areNeighboursGenerated(pendingSendX, pendingSendZ, 1) || !TickThread.isTickThreadFor(this.world, pendingSendX, pendingSendZ)) {
++                    // PaperStream start - fast flight, one chunk without neighbours does not hold back the others
++                    if (psSkipped != null) {
++                        psSkipped.add(this.sendQueue.dequeueLong());
++                        --i;
++                        continue;
++                    }
++                    // PaperStream end - fast flight
+                     // nothing to do
+                     // the target chunk may not be owned by this region, but this should be resolved in the future
+                     break;
+@@ -866,6 +931,7 @@ public final class RegionizedPlayerChunkLoader {
+                     chunk.postProcessGeneration(this.world);
+                     // check if there was any recursive action
+                     if (this.removed || this.sendQueue.isEmpty() || this.sendQueue.firstLong() != pendingSend) {
++                        this.psPrefetch.requestResort(); // PaperStream - fast flight, skipped chunks come back with the next rebuild
+                         return;
+                     } // else: good to dequeue and send, fall through
+                 }
+@@ -880,6 +946,13 @@ public final class RegionizedPlayerChunkLoader {
+                     return;
+                 }
+             }
++            // PaperStream start - fast flight
++            if (psSkipped != null) {
++                for (int i = 0, len = psSkipped.size(); i < len; ++i) {
++                    this.sendQueue.enqueue(psSkipped.getLong(i));
++                }
++            }
++            // PaperStream end - fast flight
+ 
+             this.flushDelayedTicketOps();
+         }
+@@ -1053,6 +1126,20 @@ public final class RegionizedPlayerChunkLoader {
+                         break;
+                     }
+                     case CHUNK_TICKET_STAGE_GENERATING: {
++                        // PaperStream start - fast flight, chunks the player already passed make room for the ones ahead
++                        if (this.psPrefetch.isBehind(dx, dz) && ((ChunkSystemLevel)this.world).moonrise$getFullChunkIfLoaded(chunkX, chunkZ) == null) {
++                            this.psPrefetch.chunkTooLate(chunk);
++                            this.chunkTicketStage.put(chunk, CHUNK_TICKET_STAGE_LOADED);
++                            this.pushDelayedTicketOp(ChunkHolderManager.TicketOperation.addAndRemove(
++                                    chunk,
++                                    PLAYER_TICKET, LOADED_TICKET_LEVEL, this.idBoxed,
++                                    PLAYER_TICKET, GENERATED_TICKET_LEVEL, this.idBoxed
++                            ));
++                            this.genQueue.enqueue(chunk);
++                            break;
++                        }
++                        this.psAddUrgent(chunk, chunkX, chunkZ);
++                        // PaperStream end - fast flight
+                         this.generatingQueue.enqueue(chunk);
+                         break;
+                     }

@@ -12,13 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.paperstream.PaperStreamConfig;
 
-/**
- * Per-player movement tracking for the chunk loader.
- * <p>
- * Supplies the direction used to order the load/generate/send queues and
- * places short-lived tickets on chunks the player is about to reach.
- * Only ever touched from the player's tick thread.
- */
 public final class PlayerChunkPrefetch {
 
     public static final TicketType PREFETCH_TICKET = ChunkSystemTicketType.create(
@@ -26,12 +19,29 @@ public final class PlayerChunkPrefetch {
     );
     private static final Long TICKET_ID = 0L;
 
-    // re-sort the queues at most this often when only the direction changed
+    // Ticks zwischen zwei Neusortierungen, wenn sich nur die Richtung ändert
     private static final int DIRECTION_RESORT_INTERVAL = 20;
-    // cos(45 degrees)
+    // cos(45 Grad)
     private static final double DIRECTION_RESORT_DOT = 0.707D;
     private static final double TELEPORT_DISTANCE_SQ = 64.0D * 64.0D;
     private static final double MOVING_SPEED = 0.15D;
+
+    // Schnellflug ab so vielen Blöcken pro Tick, erst darunter wieder aus
+    private static final double FAST_SPEED = 1.0D;
+    private static final double FAST_SPEED_OFF = 0.8D;
+    // erzeugt wird dort, wo der Spieler nach so vielen Ticks ist
+    private static final double LEAD_TICKS = 20.0D;
+    private static final int WINDOW_INTERVAL = 10;
+    private static final double WINDOW_MIN = 8.0D;
+    private static final double WINDOW_PROBE = 16.0D;
+    private static final int PROBE_TICKS = 30;
+    private static final int PAUSE_MIN = 40;
+    private static final int PAUSE_MAX = 200;
+    // damit 5x5 Chunks gesendet werden können, müssen 7x7 fertig sein
+    private static final int NEAR_RADIUS = 3;
+    // im Schnellflug kommt die Flugbahn zuerst, zur Seite hin zählt der Abstand mehr
+    private static final double PATH_HALF_WIDTH = 1.5D;
+    private static final double SIDE_WEIGHT = 4.0D;
 
     private final ServerPlayer player;
 
@@ -42,10 +52,26 @@ public final class PlayerChunkPrefetch {
 
     private double dirX;
     private double dirZ = 1.0D;
-    // direction the queues are currently sorted by
+    // danach sind die Warteschlangen gerade sortiert
     private double sortedDirX;
     private double sortedDirZ = 1.0D;
     private int ticksSinceSort;
+
+    private boolean fast;
+    private boolean resort;
+    private double lead;
+    private double sortedLead;
+    private boolean sortedFast;
+    private boolean sortedNear;
+    // wie viele Chunks im Schnellflug gleichzeitig entstehen dürfen, -1 = keine eigene Grenze
+    private double window = -1.0D;
+    private int windowTicks;
+    private int inTime;
+    private int tooLate;
+    private int pause;
+    private int nextPause = PAUSE_MIN;
+    private final LongOpenHashSet started = new LongOpenHashSet();
+    private final LongOpenHashSet urgent = new LongOpenHashSet();
 
     private double budget;
     private int ticksSinceClear;
@@ -60,9 +86,6 @@ public final class PlayerChunkPrefetch {
         ((ChunkSystemTicketType)(Object)PREFETCH_TICKET).moonrise$setTimeout(PaperStreamConfig.prefetchTicketTicks);
     }
 
-    /**
-     * Called once per tick before the chunk loader recalculates its queues.
-     */
     public void tick(final ServerLevel world, final int loadViewDistance) {
         final double x = this.player.getX();
         final double z = this.player.getZ();
@@ -76,7 +99,7 @@ public final class PlayerChunkPrefetch {
         this.lastZ = z;
 
         if (dx * dx + dz * dz > TELEPORT_DISTANCE_SQ) {
-            // teleport or world change, movement history is meaningless
+            // Teleport oder Weltwechsel
             this.velX = 0.0D;
             this.velZ = 0.0D;
             this.prefetched.clear();
@@ -95,10 +118,11 @@ public final class PlayerChunkPrefetch {
             this.dirZ = Math.cos(yaw);
         }
         ++this.ticksSinceSort;
+        this.updateFlight(speed, loadViewDistance);
         this.updateFastTravelSimulation(speed);
 
         if (++this.ticksSinceClear >= 600) {
-            // tickets expire on their own, forget old entries so far-away chunks can be prefetched again
+            // Tickets laufen von selbst ab
             this.ticksSinceClear = 0;
             this.prefetched.clear();
         }
@@ -119,12 +143,11 @@ public final class PlayerChunkPrefetch {
         final int centerZ = this.player.chunkPosition().z();
         final int lookahead = PaperStreamConfig.prefetchLookahead;
 
-        // walk along the movement line, starting at the edge of the load view distance
         for (int step = 1; step <= lookahead && this.budget >= 1.0D; ++step) {
             final double dist = loadViewDistance + step;
             final int px = centerX + (int)Math.round(this.dirX * dist);
             final int pz = centerZ + (int)Math.round(this.dirZ * dist);
-            // a 3 chunk wide corridor covers diagonal movement and small turns
+            // 3 Chunks breit, reicht auch für schräge Flüge
             for (int ox = -1; ox <= 1 && this.budget >= 1.0D; ++ox) {
                 for (int oz = -1; oz <= 1 && this.budget >= 1.0D; ++oz) {
                     final long key = CoordinateUtils.getChunkKey(px + ox, pz + oz);
@@ -139,15 +162,113 @@ public final class PlayerChunkPrefetch {
         }
     }
 
+    private void updateFlight(final double speed, final int loadViewDistance) {
+        final boolean now = PaperStreamConfig.flightLookAhead && PaperStreamConfig.directionalLoading && speed >= (this.fast ? FAST_SPEED_OFF : FAST_SPEED);
+        if (now != this.fast) {
+            this.fast = now;
+            this.resort = true;
+            this.window = -1.0D;
+            this.windowTicks = this.inTime = this.tooLate = this.pause = 0;
+            this.nextPause = PAUSE_MIN;
+            this.started.clear();
+            this.urgent.clear();
+        }
+        this.lead = now ? Math.min(speed * LEAD_TICKS / 16.0D, Math.max(0, loadViewDistance - 2)) : 0.0D;
+        if (!now || this.window < 0.0D) {
+            return;
+        }
+        if (this.pause > 0) {
+            if (--this.pause == 0) {
+                this.window = WINDOW_PROBE;
+                this.windowTicks = -PROBE_TICKS;
+                this.inTime = this.tooLate = 0;
+            }
+            return;
+        }
+        if (++this.windowTicks < WINDOW_INTERVAL) {
+            return;
+        }
+        if (this.inTime > 0) {
+            this.nextPause = PAUSE_MIN;
+        }
+        if (this.inTime == 0 && this.tooLate > 0 && this.window <= WINDOW_PROBE) {
+            // nichts wird rechtzeitig fertig: nur noch ab und zu versuchen, sonst rechnen die Kerne für niemanden
+            this.window = 0.0D;
+            this.pause = this.nextPause + java.util.concurrent.ThreadLocalRandom.current().nextInt(PAUSE_MIN);
+            this.nextPause = Math.min(PAUSE_MAX, this.nextPause * 2);
+        } else if (this.tooLate * 4 > this.inTime) {
+            // kommen Chunks zu spät, weniger gleichzeitig, dann werden die vorderen eher fertig
+            this.window = Math.max(WINDOW_MIN, Math.min(this.window, this.started.size() + this.tooLate) * 0.7D);
+        } else {
+            this.window += Math.max(2.0D, this.inTime * 0.25D);
+        }
+        this.windowTicks = this.inTime = this.tooLate = 0;
+    }
+
+    public boolean isFast() {
+        return this.fast;
+    }
+
+    // muss zur Sortierung passen, sonst blockiert ein passierter Chunk die Warteschlange
+    public boolean isBehind(final int dx, final int dz) {
+        return this.sortedFast && dx * this.sortedDirX + dz * this.sortedDirZ < -1.0D;
+    }
+
+    // diese Chunks bekommen bei den Worker-Threads Vorrang, true nur beim ersten Mal
+    public boolean becomesUrgent(final long chunk, final int dx, final int dz) {
+        final boolean urgent = this.fast
+            ? Math.abs(dx * this.dirZ - dz * this.dirX) <= PATH_HALF_WIDTH
+            : PaperStreamConfig.nearFirst && Math.max(Math.abs(dx), Math.abs(dz)) <= NEAR_RADIUS;
+        return urgent && this.urgent.add(chunk);
+    }
+
+    public void chunkStarted(final long chunk) {
+        if (this.fast) {
+            this.started.add(chunk);
+        }
+    }
+
+    public void chunkFinished(final long chunk, final int dx, final int dz) {
+        this.urgent.remove(chunk);
+        if (!this.started.remove(chunk)) {
+            return;
+        }
+        if (this.isBehind(dx, dz)) {
+            ++this.tooLate;
+        } else {
+            ++this.inTime;
+        }
+    }
+
+    // passiert oder aus der Sichtweite gefallen, bevor der Chunk fertig war
+    public void chunkTooLate(final long chunk) {
+        this.urgent.remove(chunk);
+        if (this.started.remove(chunk)) {
+            ++this.tooLate;
+        }
+    }
+
+    public void requestResort() {
+        this.resort = true;
+    }
+
+    public long generationLimit(final ServerLevel world, final long limit) {
+        final long boosted = (long)(limit * this.generationBoost(world));
+        if (!this.fast) {
+            return boosted;
+        }
+        if (this.window < 0.0D) {
+            this.window = limit;
+        }
+        this.window = Math.min(this.window, boosted);
+        return (long)this.window;
+    }
+
     private boolean simReduced;
     private int simSavedDistance;
     private int slowTicks;
 
-    /**
-     * Fast travel: while the player moves faster than the configured speed, chunks around them
-     * are still loaded and sent at full view distance, but only a small area around them ticks.
-     * The previous simulation distance comes back once the player has been slow for a while.
-     */
+    // nur die Simulation wird kleiner, geladen wird weiter bis zur vollen Sichtweite
     private void updateFastTravelSimulation(final double speed) {
         final RegionizedPlayerChunkLoader.ViewDistanceHolder holder =
             ((ChunkSystemServerPlayer)this.player).moonrise$getViewDistanceHolder();
@@ -175,11 +296,10 @@ public final class PlayerChunkPrefetch {
         return this.simReduced;
     }
 
-    /**
-     * Returns true if the queues should be re-sorted because the player turned noticeably.
-     * Marks the current direction as sorted when it returns true.
-     */
     public boolean shouldResort() {
+        if (this.resort) {
+            return true;
+        }
         if (!PaperStreamConfig.directionalLoading || this.ticksSinceSort < DIRECTION_RESORT_INTERVAL) {
             return false;
         }
@@ -193,28 +313,29 @@ public final class PlayerChunkPrefetch {
     public void markSorted() {
         this.sortedDirX = this.dirX;
         this.sortedDirZ = this.dirZ;
+        this.sortedLead = this.lead;
+        this.sortedFast = this.fast;
+        this.sortedNear = PaperStreamConfig.nearFirst;
         this.ticksSinceSort = 0;
+        this.resort = false;
     }
 
-    /**
-     * Sort key for a chunk at the given offset from the player. Lower loads first.
-     */
-    public double priority(final int dx, final int dz) {
-        final double dist = Math.sqrt((double)(dx * dx + dz * dz));
-        if (dist <= PaperStreamConfig.directionalInnerRadius) {
-            // close chunks always come first, in plain distance order
+    // kleiner = kommt zuerst dran
+    public double priority(final int offsetX, final int offsetZ) {
+        final double along = offsetX * this.sortedDirX + offsetZ * this.sortedDirZ;
+        if (this.sortedFast) {
+            final double side = Math.abs(offsetX * this.sortedDirZ - offsetZ * this.sortedDirX);
+            return side * SIDE_WEIGHT + Math.abs(along - this.sortedLead) + (this.isBehind(offsetX, offsetZ) ? 1.0E3D : 0.0D);
+        }
+        final double dist = Math.sqrt(offsetX * offsetX + offsetZ * offsetZ);
+        if (dist <= PaperStreamConfig.directionalInnerRadius || (this.sortedNear && Math.max(Math.abs(offsetX), Math.abs(offsetZ)) <= NEAR_RADIUS)) {
             return dist - 1.0E6D;
         }
-        final double cos = (dx * this.sortedDirX + dz * this.sortedDirZ) / dist;
-        return dist * (1.0D - PaperStreamConfig.directionalBias * cos);
+        return dist - PaperStreamConfig.directionalBias * along;
     }
 
-    /**
-     * Factor for the concurrent chunk generation limit: fast players get more, unless the world lags.
-     */
     public double generationBoost(final ServerLevel world) {
         if (world.psLimits.isLagging()) {
-            // a lagging world generates less at once, so the main thread gets less to finish per tick
             return PaperStreamConfig.lagGenerationFactor;
         }
         if (PaperStreamConfig.genBoost <= 1.0D) {

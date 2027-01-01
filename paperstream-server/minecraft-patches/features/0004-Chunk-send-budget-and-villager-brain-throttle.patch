@@ -32,7 +32,7 @@ index caf00c5456daee38c937ac273b9d7b919e380980..de02e7dbc681f70d8a785f823c7f1b22
                  if (this.removed) {
                      // sendChunk may invoke plugin logic
 diff --git a/net/minecraft/world/entity/npc/villager/Villager.java b/net/minecraft/world/entity/npc/villager/Villager.java
-index dece38c0cf6bce3bdcb19b7172226328fae995a7..300054b7654d64a9003578538364796a9175b3f8 100755
+index dece38c0cf6bce3bdcb19b7172226328fae995a7..300054b7654d64a9003578538364796a9175b3f8 100644
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
 @@ -96,6 +96,10 @@ import org.jspecify.annotations.Nullable;

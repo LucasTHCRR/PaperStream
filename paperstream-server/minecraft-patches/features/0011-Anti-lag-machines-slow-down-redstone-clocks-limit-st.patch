@@ -6,7 +6,7 @@ Subject: [PATCH] Anti lag machines: slow down redstone clocks, limit stacked
 
 
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 194bfae545cd5ae70271efa3501c1e16c6450de7..865f027f750baf96a80ee3b61558635a597d5d95 100755
+index aa429f1dcd6ce9583f8e84abda81527fed28b305..5d79fc18eb70ef10908e0260dfd3c1906f459369 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -186,6 +186,7 @@ import org.slf4j.Logger;

@@ -6,7 +6,7 @@ Subject: [PATCH] Chunk workers run below the main thread's CPU priority on
 
 
 diff --git a/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java b/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
-index 96d53fdf259acf0e7043bbb4c99708cf830967ba..4c6070d058f3dc00e3710ca88307c4885c46e27d 100755
+index 96d53fdf259acf0e7043bbb4c99708cf830967ba..4c6070d058f3dc00e3710ca88307c4885c46e27d 100644
 --- a/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
 +++ b/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
 @@ -22,7 +22,7 @@ public final class MoonriseCommon {

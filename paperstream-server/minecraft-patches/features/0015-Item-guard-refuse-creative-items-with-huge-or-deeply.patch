@@ -6,7 +6,7 @@ Subject: [PATCH] Item guard: refuse creative items with huge or deeply nested
 
 
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 6f4c5ca70d01be226f9eb47d86ec688f008dbc31..1b58b31743a7754648db27c28f685c72dfaf3702 100755
+index 6f4c5ca70d01be226f9eb47d86ec688f008dbc31..1b58b31743a7754648db27c28f685c72dfaf3702 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 @@ -3556,6 +3556,14 @@ public class ServerGamePacketListenerImpl

@@ -6,7 +6,7 @@ Subject: [PATCH] Anti lag machines: slow down redstone clocks, limit stacked
 
 
 diff --git a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
-index 6fc040a05951132c4f0ab99ea4d9d731352879ff..66bf779f4b12d0cdf68737949c5f20e257a97eff 100755
+index 5144aec3fd7c93b9086d53695db7a6a7ef22559a..fde544a9917fac732eb1eeb7f5a7541ec25ab9be 100644
 --- a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
 +++ b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
 @@ -578,6 +578,15 @@ public class CraftEventFactory {

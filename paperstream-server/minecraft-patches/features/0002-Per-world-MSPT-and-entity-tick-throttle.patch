@@ -21,10 +21,10 @@ index b06a03d8bc7f9abf536592eadc34cb59b327951e..526ba70cd8bcdc7b0f2454ce7b590a3a
      }
  
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 3f517b8c8aececd3170e5a8a4c33aca746551488..bafaa7ac0dda5060878115ed3454ddb9d0150a19 100755
+index 1ffc409a1cbbee3379ebb1193f84b6187df1f5d1..25feefa1872259f68d4419fe0b662f4727a8b047 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1811,8 +1811,10 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1812,8 +1812,10 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              profiler.push(() -> level + " " + level.dimension().identifier());
              profiler.push("tick");
  
@@ -36,7 +36,7 @@ index 3f517b8c8aececd3170e5a8a4c33aca746551488..bafaa7ac0dda5060878115ed3454ddb9
                  CrashReport report = CrashReport.forThrowable(t, "Exception ticking world");
                  level.fillReportDetails(report);
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 063dc2cf6c81519168e73d5a9ec35b327ef2d67b..d2e90fb593b29778d4918ff4c2f87ee082094a1e 100755
+index 088a2b73113a7dca4406dd5c1b18e9bea5523529..f836446884379b6f8cfa40b3f837fd25a5875632 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -184,6 +184,7 @@ import org.jspecify.annotations.Nullable;
@@ -48,7 +48,7 @@ index 063dc2cf6c81519168e73d5a9ec35b327ef2d67b..d2e90fb593b29778d4918ff4c2f87ee0
      public static final IntProvider RAIN_DELAY = UniformInt.of(12000, 180000);
      public static final IntProvider RAIN_DURATION = UniformInt.of(12000, 24000);
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index 24be8389694e2b7a76a9eb539bb45d9efc900f4d..fed118a064de05ec963080f2dd82ffff22321234 100755
+index 01a65063090515088670446c8c2efc6afad0ec84..cc6a75a381deb51d07e88fb7575c8956ee90a6db 100644
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
 @@ -107,6 +107,10 @@ import org.bukkit.event.entity.EntityUnleashEvent;

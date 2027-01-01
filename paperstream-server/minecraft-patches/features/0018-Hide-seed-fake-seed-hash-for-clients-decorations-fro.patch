@@ -6,7 +6,7 @@ Subject: [PATCH] Hide seed: fake seed hash for clients, decorations from a
 
 
 diff --git a/net/minecraft/world/level/chunk/ChunkGenerator.java b/net/minecraft/world/level/chunk/ChunkGenerator.java
-index 4b423b51d05d9b7e1c151d512c80a9632d59bc80..d8ef5d7d48e0f0f0d4616fe0aefd323e29c502f4 100755
+index 4b423b51d05d9b7e1c151d512c80a9632d59bc80..d8ef5d7d48e0f0f0d4616fe0aefd323e29c502f4 100644
 --- a/net/minecraft/world/level/chunk/ChunkGenerator.java
 +++ b/net/minecraft/world/level/chunk/ChunkGenerator.java
 @@ -466,6 +466,10 @@ public abstract class ChunkGenerator {

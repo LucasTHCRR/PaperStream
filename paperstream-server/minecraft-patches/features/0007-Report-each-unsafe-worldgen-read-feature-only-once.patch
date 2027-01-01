@@ -5,7 +5,7 @@ Subject: [PATCH] Report each unsafe worldgen read feature only once
 
 
 diff --git a/net/minecraft/server/level/WorldGenRegion.java b/net/minecraft/server/level/WorldGenRegion.java
-index 3f1184201297688f56cf6435425688520ad6b2a7..7f271a70f333923f2694b6adf0913d3e5949443c 100755
+index 3f1184201297688f56cf6435425688520ad6b2a7..7f271a70f333923f2694b6adf0913d3e5949443c 100644
 --- a/net/minecraft/server/level/WorldGenRegion.java
 +++ b/net/minecraft/server/level/WorldGenRegion.java
 @@ -310,6 +310,8 @@ public class WorldGenRegion implements WorldGenLevel {

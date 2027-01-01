@@ -5,7 +5,7 @@ Subject: [PATCH] Memory: unload brake when the live heap is nearly full
 
 
 diff --git a/ca/spottedleaf/moonrise/paper/PaperHooks.java b/ca/spottedleaf/moonrise/paper/PaperHooks.java
-index cf154b8bae32042d2d13c950c5dc657467e6d636..e6ff9ba77d26a2d05ea8d7631fa412d3d77a34f4 100755
+index 08ccf7798559c5d23eb4b90764d48779fe855481..5035c936f888608a048c917b89b163dc67570704 100644
 --- a/ca/spottedleaf/moonrise/paper/PaperHooks.java
 +++ b/ca/spottedleaf/moonrise/paper/PaperHooks.java
 @@ -221,13 +221,15 @@ public final class PaperHooks extends BaseChunkSystemHooks implements PlatformHo
@@ -27,7 +27,7 @@ index cf154b8bae32042d2d13c950c5dc657467e6d636..e6ff9ba77d26a2d05ea8d7631fa412d3
  
      @Override
 diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.java
-index 260c220f39e04d19ac38dffee28684d3be791c1c..25de37128ca1152326a9c571a2073a56543838b0 100755
+index c45af4eb7690cb6fdb37de5485e23d1f0f4d820f..01f33310af0e5fcb94fee8d24c8127795f369a2a 100644
 --- a/io/papermc/paper/FeatureHooks.java
 +++ b/io/papermc/paper/FeatureHooks.java
 @@ -47,7 +47,8 @@ public final class FeatureHooks {

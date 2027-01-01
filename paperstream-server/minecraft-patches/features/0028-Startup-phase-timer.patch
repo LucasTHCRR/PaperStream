@@ -5,7 +5,7 @@ Subject: [PATCH] Startup phase timer
 
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index b9034a41bfc483ca63d49f5bd4afcf69e2acbc16..7e61b5cc1a0990e21bc227507f3c3e339e50ce4c 100755
+index effe1640814bfa4e5f194320227135d6c5f3dc63..31a6c91712a4074e1fac7248cc48a04a48989b28 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -631,6 +631,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -24,15 +24,15 @@ index b9034a41bfc483ca63d49f5bd4afcf69e2acbc16..7e61b5cc1a0990e21bc227507f3c3e33
          this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
          this.server.spark.enableAfterPlugins(this.server); // Paper - spark
          io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // Paper - reset invalid state for event fire below
-@@ -653,6 +655,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
-         ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
+@@ -654,6 +656,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
+         if (this.consoleCommandView != null) this.consoleCommandView.build(); // Paper - Console command view
          this.connection.acceptConnections();
 +        net.paperstream.StartupTimer.mark("commands+load event"); // PaperStream - startup timer
      }
      // Paper end - rework world loading process
  
-@@ -1276,6 +1279,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1277,6 +1280,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              final long actualDoneTimeMs = System.currentTimeMillis() - org.bukkit.craftbukkit.Main.BOOT_TIME.toEpochMilli(); // Paper - Improve startup message
              LOGGER.info("Done ({})! For help, type \"help\"", String.format(java.util.Locale.ROOT, "%.3fs", actualDoneTimeMs / 1000.00D)); // Paper - Improve startup message
              this.hasStarted = true;
@@ -41,7 +41,7 @@ index b9034a41bfc483ca63d49f5bd4afcf69e2acbc16..7e61b5cc1a0990e21bc227507f3c3e33
              // Paper end
              org.spigotmc.WatchdogThread.hasStarted = true; // Paper
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index 0a6e88bf5489f73dfe70a59cc69160b53a33d30e..0af8027c26f1f20494f3c2c469f8fb5d346b4157 100755
+index 0a6e88bf5489f73dfe70a59cc69160b53a33d30e..0af8027c26f1f20494f3c2c469f8fb5d346b4157 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
 @@ -172,6 +172,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface

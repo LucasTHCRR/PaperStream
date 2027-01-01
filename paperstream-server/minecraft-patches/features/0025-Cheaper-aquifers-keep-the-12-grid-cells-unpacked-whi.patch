@@ -6,7 +6,7 @@ Subject: [PATCH] Cheaper aquifers: keep the 12 grid cells unpacked while the
 
 
 diff --git a/net/minecraft/world/level/levelgen/Aquifer.java b/net/minecraft/world/level/levelgen/Aquifer.java
-index 4a9d3cb8ab76048669f7ad090ba400b79940476b..76179159b30ab98f60f7a51be72d43bad04e2398 100755
+index 4a9d3cb8ab76048669f7ad090ba400b79940476b..76179159b30ab98f60f7a51be72d43bad04e2398 100644
 --- a/net/minecraft/world/level/levelgen/Aquifer.java
 +++ b/net/minecraft/world/level/levelgen/Aquifer.java
 @@ -128,6 +128,15 @@ public interface Aquifer {

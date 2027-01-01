@@ -6,7 +6,7 @@ Subject: [PATCH] Chunk unloading in paperstream.yml: unload delay (30 s by
 
 
 diff --git a/ca/spottedleaf/moonrise/paper/PaperHooks.java b/ca/spottedleaf/moonrise/paper/PaperHooks.java
-index 26e252d229dd1a63afa70b41299bc92fc367afdf..cf154b8bae32042d2d13c950c5dc657467e6d636 100755
+index 121ce8bba3cd654427135e5f44cc75c8ea7c62ba..08ccf7798559c5d23eb4b90764d48779fe855481 100644
 --- a/ca/spottedleaf/moonrise/paper/PaperHooks.java
 +++ b/ca/spottedleaf/moonrise/paper/PaperHooks.java
 @@ -220,12 +220,14 @@ public final class PaperHooks extends BaseChunkSystemHooks implements PlatformHo
@@ -27,7 +27,7 @@ index 26e252d229dd1a63afa70b41299bc92fc367afdf..cf154b8bae32042d2d13c950c5dc6574
  
      @Override
 diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.java
-index fa322df502d1e6c6d603730372c572f62e70306a..260c220f39e04d19ac38dffee28684d3be791c1c 100755
+index 3ea3d92e7ab4d521b2bb5a46f84dcaf5ffa88617..c45af4eb7690cb6fdb37de5485e23d1f0f4d820f 100644
 --- a/io/papermc/paper/FeatureHooks.java
 +++ b/io/papermc/paper/FeatureHooks.java
 @@ -37,9 +37,19 @@ public final class FeatureHooks {

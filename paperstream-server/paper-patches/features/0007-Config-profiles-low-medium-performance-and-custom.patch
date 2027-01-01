@@ -5,7 +5,7 @@ Subject: [PATCH] Config profiles: low, medium, performance and custom
 
 
 diff --git a/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java b/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
-index 0d72440d019073ed2273625c9acb087db54abc96..96d53fdf259acf0e7043bbb4c99708cf830967ba 100755
+index 0d72440d019073ed2273625c9acb087db54abc96..96d53fdf259acf0e7043bbb4c99708cf830967ba 100644
 --- a/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
 +++ b/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
 @@ -42,8 +42,8 @@ public final class MoonriseCommon {

@@ -1,0 +1,122 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: LucasTHCR <lucasthcr@paperstream.dev>
+Date: Tue, 22 Dec 2026 14:48:11 +0000
+Subject: [PATCH] Never wait for chunks in fast flight
+
+
+diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
+index 704c28c3376581f26b1623b4ef7d01860ea97bc9..f6279e6dbb0153cc80698455e9ff0003bb60f1dd 100644
+--- a/net/minecraft/server/level/ServerChunkCache.java
++++ b/net/minecraft/server/level/ServerChunkCache.java
+@@ -104,6 +104,8 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+         this.chunkHoldersToBroadcast.remove(chunkHolder.vanillaChunkHolder);
+     }
+ 
++    private final net.minecraft.world.level.chunk.EmptyLevelChunk[] psVoidChunks = new net.minecraft.world.level.chunk.EmptyLevelChunk[16]; // PaperStream - flying players never wait for chunks
++
+     private ChunkAccess syncLoad(final int chunkX, final int chunkZ, final ChunkStatus toStatus) {
+         final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getChunkTaskScheduler();
+         final CompletableFuture<ChunkAccess> completable = new CompletableFuture<>();
+@@ -155,6 +157,11 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+             }
+         }
+ 
++        // PaperStream start - flying players never wait for chunks
++        if (load && net.paperstream.world.FlightGuard.skipsLoad(this.level, chunkX, chunkZ)) {
++            return net.paperstream.world.FlightGuard.voidChunk(this.level, this.psVoidChunks, chunkX, chunkZ);
++        }
++        // PaperStream end - flying players never wait for chunks
+         return load ? this.syncLoad(chunkX, chunkZ, toStatus) : null;
+     }
+     // Paper end - rewrite chunk system
+@@ -722,7 +729,14 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+ 
+     public void move(final ServerPlayer player) {
+         if (!player.isRemoved()) {
++            // PaperStream start - flying players never wait for chunks
++            final boolean psPaused = net.paperstream.world.FlightGuard.pause();
++            try {
+             this.chunkMap.move(player);
++            } finally {
++                if (psPaused) net.paperstream.world.FlightGuard.resume();
++            }
++            // PaperStream end - flying players never wait for chunks
+             if (player.isReceivingWaypoints()) {
+                 this.level.getWaypointManager().updatePlayer(player);
+             }
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index c3df9c6b600db33357f6c8da2fcdc56a34c9f7d3..24a609ff363bfa9fcdc9856b007536c1c916382b 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -448,6 +448,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+     public boolean suppressTrackerForLogin = false; // Paper - Fire PlayerJoinEvent when Player is actually ready
+     // CraftBukkit end
+     public boolean isRealPlayer; // Paper
++    public boolean psBlindFlight; // PaperStream - flying players never wait for chunks
+     public com.destroystokyo.paper.event.entity.@Nullable PlayerNaturallySpawnCreaturesEvent playerNaturallySpawnedEvent; // Paper - PlayerNaturallySpawnCreaturesEvent
+     public org.bukkit.event.player.PlayerQuitEvent.@Nullable QuitReason quitReason = null; // Paper - Add API for quit reason; there are a lot of changes to do if we change all methods leading to the event
+ 
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 1b58b31743a7754648db27c28f685c72dfaf3702..83b075a586273ba5b4d20806a91cb3fb890bd534 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -391,12 +391,20 @@ public class ServerGamePacketListenerImpl
+     }
+ 
+     private boolean tickPlayer() {
++        if (this.player.psBlindFlight) net.paperstream.world.FlightGuard.leaveTerrain(this.player); // PaperStream - flying players never wait for chunks
+         this.resetPosition();
+         this.player.xo = this.player.getX();
+         this.player.yo = this.player.getY();
+         this.player.zo = this.player.getZ();
++        // PaperStream start - flying players never wait for chunks
++        final boolean psFlight = net.paperstream.world.FlightGuard.begin(this.player);
++        try {
+         this.player.doTick();
+         this.player.absSnapTo(this.firstGoodX, this.firstGoodY, this.firstGoodZ, this.player.getYRot(), this.player.getXRot());
++        } finally {
++            if (psFlight) net.paperstream.world.FlightGuard.end();
++        }
++        // PaperStream end - flying players never wait for chunks
+         this.tickCount++;
+         this.knownMovePacketCount = this.receivedMovePacketCount;
+         if (this.clientIsFloating && !this.player.isSleeping() && !this.player.isPassenger() && !this.player.isDeadOrDying()) {
+@@ -622,7 +630,7 @@ public class ServerGamePacketListenerImpl
+                 speed *= 2f; // TODO: Get the speed of the vehicle instead of the player
+ 
+                 // Paper start - Prevent moving into unloaded chunks
+-                if (this.player.level().paperConfig().chunks.preventMovingIntoUnloadedChunks && (
++                if ((net.paperstream.PaperStreamConfig.flightNeverWait || this.player.level().paperConfig().chunks.preventMovingIntoUnloadedChunks) && ( // PaperStream - vehicles never wait for chunks
+                     !level.areChunksLoadedForMove(this.player.getBoundingBox().expandTowards(new Vec3(targetX, targetY, targetZ).subtract(this.player.position()))) ||
+                         !level.areChunksLoadedForMove(vehicle.getBoundingBox().expandTowards(new Vec3(targetX, targetY, targetZ).subtract(vehicle.position())))
+                 )) {
+@@ -1491,6 +1499,9 @@ public class ServerGamePacketListenerImpl
+                     if (this.updateAwaitingTeleport()) {
+                         this.player.absSnapRotationTo(Mth.wrapDegrees(requestedYRot), Mth.wrapDegrees(requestedXRot));
+                     } else {
++                        // PaperStream start - flying players never wait for chunks
++                        final boolean psFlight = net.paperstream.world.FlightGuard.begin(this.player);
++                        try {
+                         this.handlePlayerPositionChange(
+                             packet.getX(this.player.getX()),
+                             packet.getY(this.player.getY()),
+@@ -1500,6 +1511,10 @@ public class ServerGamePacketListenerImpl
+                             packet.isOnGround(),
+                             packet.horizontalCollision()
+                         );
++                        } finally {
++                            if (psFlight) net.paperstream.world.FlightGuard.end();
++                        }
++                        // PaperStream end - flying players never wait for chunks
+                     }
+                 }
+             }
+@@ -1578,7 +1593,7 @@ public class ServerGamePacketListenerImpl
+                         speed = this.player.getAbilities().getWalkingSpeed() * 10f;
+                     }
+                     // Paper start - Prevent moving into unloaded chunks
+-                    if (this.player.level().paperConfig().chunks.preventMovingIntoUnloadedChunks && (this.player.getX() != targetX || this.player.getZ() != targetZ) && !level.areChunksLoadedForMove(this.player.getBoundingBox().expandTowards(new Vec3(targetX, targetY, targetZ).subtract(this.player.position())))) {
++                    if ((net.paperstream.world.FlightGuard.holdsBack(this.player) || this.player.level().paperConfig().chunks.preventMovingIntoUnloadedChunks) && (this.player.getX() != targetX || this.player.getZ() != targetZ) && !level.areChunksLoadedForMove(this.player.getBoundingBox().expandTowards(new Vec3(targetX, targetY, targetZ).subtract(this.player.position())))) { // PaperStream - low elytra flight never waits for chunks
+                         // Paper start - Add fail move event
+                         io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_INTO_UNLOADED_CHUNK,
+                             targetX, targetY, targetZ, targetYRot, targetXRot, false);

@@ -71,6 +71,13 @@ public final class PaperStreamConfig {
     public static int fastTravelSimDistance = 3;
     public static int fastTravelRestoreTicks = 60;
 
+    // chunks.flight
+    public static boolean flightNeverWait = true;
+    public static boolean flightLookAhead = true;
+
+    // chunks.near-first
+    public static boolean nearFirst = true;
+
     // chunks.send-budget-ms
     public static double chunkSendBudgetMs = 0.0D;
 
@@ -261,6 +268,12 @@ public final class PaperStreamConfig {
             "Simulation distance in chunks for fast players.");
         fastTravelRestoreTicks = integer(yaml, "chunks.fast-travel.restore-after-ticks", fastTravelRestoreTicks,
             "Ticks a player has to be slow again before the normal simulation distance comes back.");
+        flightNeverWait = bool(yaml, "chunks.flight.never-wait-for-chunks", flightNeverWait,
+            "A fast player never makes the server wait for a chunk. In creative flight, as spectator or high up with an elytra, a chunk that is not there yet counts as air until it is loaded. Close to the ground with an elytra or in a vehicle, the player is held at the edge until the chunk is there. Plugins still get the real chunk.");
+        flightLookAhead = bool(yaml, "chunks.flight.look-ahead", flightLookAhead,
+            "While a player flies fast, the chunks on their flight path are generated first, chunks they already passed are dropped, and only as many are started as the machine can finish in time. Needs directional-loading.");
+        nearFirst = bool(yaml, "chunks.near-first", nearFirst,
+            "New chunks right around a player go before all others (after a teleport, a landing or a join), so the ground under the player is there sooner.");
         chunkSendBudgetMs = number(yaml, "chunks.send-budget-ms", chunkSendBudgetMs,
             "Main thread milliseconds per tick for building chunk packets. Keeps MSPT flat while chunks load fast. 0 = no limit.");
         genBoost = number(yaml, "chunks.generation-boost", genBoost,
@@ -297,7 +310,7 @@ public final class PaperStreamConfig {
             "Only with zgc: hard heap limit in GB, set as -Xmx when the JVM restarts with ZGC. Without it ZGC can take almost all RAM of the machine on hosts without a memory limit. An -Xmx you set yourself is left alone. Takes effect after a restart.");
 
         coldCompression = bool(yaml, "chunks.cold-compression.enabled", coldCompression,
-            "While nobody is online, region files whose chunks were not saved for a while get packed with zstd (about 30-40 % smaller, a bit slower to read). A chunk goes back to normal compression when it is saved again. WARNING: vanilla, Paper and other forks can not read zstd chunks and would regenerate them.");
+            "While nobody is online, region files whose chunks were not saved for a while get packed with zlib instead of lz4, about 25 to 30 % smaller. Paper, vanilla and other forks can read them. A region is never locked while it is packed, joining players do not have to wait. Chunks that 1.4.0 or 1.4.1 packed with zstd are converted too.");
         coldCompressionAfterDays = integer(yaml, "chunks.cold-compression.after-days", coldCompressionAfterDays,
             "Days since the last save before a region file counts as cold.");
         coldCompressionFirstRunMinutes = integer(yaml, "chunks.cold-compression.first-run-minutes", coldCompressionFirstRunMinutes,

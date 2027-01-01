@@ -5,7 +5,7 @@ Subject: [PATCH] More chunk worker threads by default
 
 
 diff --git a/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java b/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
-index b9f788693b0c4be48e8a923a3dec50555d135e7e..6380125595fd55927dd69381bb987f4d1dd000fa 100755
+index b9f788693b0c4be48e8a923a3dec50555d135e7e..6380125595fd55927dd69381bb987f4d1dd000fa 100644
 --- a/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
 +++ b/src/main/java/ca/spottedleaf/moonrise/common/util/MoonriseCommon.java
 @@ -40,12 +40,10 @@ public final class MoonriseCommon {

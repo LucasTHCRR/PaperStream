@@ -5,7 +5,7 @@ Subject: [PATCH] Proxy link: announce restarts before players are kicked
 
 
 diff --git a/src/main/java/org/spigotmc/RestartCommand.java b/src/main/java/org/spigotmc/RestartCommand.java
-index f2be113d9032215b824e8189e137d3959ad37127..f417e9f2221dc01ed4f162f9cb4e5fffcd58c3b7 100755
+index d58c19bb9280587f475a1835d3c35c7f42a96e26..6061c8572b68e985508247c83aedb2ec443cb68c 100644
 --- a/src/main/java/org/spigotmc/RestartCommand.java
 +++ b/src/main/java/org/spigotmc/RestartCommand.java
 @@ -50,6 +50,7 @@ public class RestartCommand extends Command {
